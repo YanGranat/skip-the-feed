@@ -7,6 +7,8 @@
   const subscriptionBrowse = ':is(ytd-browse, ytd-two-column-browse-results-renderer)[page-subtype="subscriptions"]';
   const shelfSelector = ':is(ytd-rich-shelf-renderer, ytd-shelf-renderer, ytd-reel-shelf-renderer)';
   const shelfTitleSelector = '#title, #title-text, #grid-title, h2, h3, [role="heading"], yt-formatted-string[title]';
+  const highlightAttribute = 'data-stf-subscription-highlight';
+  const playerVisibilityAttributes = ['hidden', 'aria-hidden', 'class', 'style'];
   const redirectKey = 'stf:home-redirect';
   const navigation = performance.getEntriesByType('navigation')[0];
   let settings;
@@ -24,11 +26,15 @@
           && checked !== 'true' && checked !== 'false');
       if (wasOff || !autoplayOn(target)) attempted.delete(target);
     }
-    if (document.getElementById('movie_player') !== player
-        || mutations.some(({ target }) => player?.contains(target))) scheduleAutoplay();
+    if (document.getElementById('movie_player') !== player || mutations.some(({ target, attributeName }) =>
+      player?.contains(target)
+      || (player && playerVisibilityAttributes.includes(attributeName) && target.contains(player)))) {
+      scheduleAutoplay();
+    }
   });
   let highlightsActive = false;
   let highlightsFrame = 0;
+  let markedHighlights = new Set();
   const highlightsObserver = new MutationObserver(() => {
     if (!highlightsFrame) highlightsFrame = requestAnimationFrame(markSubscriptionHighlights);
   });
@@ -98,26 +104,41 @@
       markSubscriptionHighlights();
       highlightsObserver.observe(document.documentElement, {
         subtree: true, childList: true, characterData: true, attributes: true,
-        attributeFilter: ['is-shorts', 'page-subtype', 'title'],
+        attributeFilter: ['id', 'is-shorts', 'page-subtype', 'title'],
       });
     } else {
       highlightsObserver.disconnect();
       if (highlightsFrame) cancelAnimationFrame(highlightsFrame);
       highlightsFrame = 0;
+      for (const block of markedHighlights) block.removeAttribute(highlightAttribute);
+      markedHighlights.clear();
     }
   }
 
   function markSubscriptionHighlights() {
     highlightsFrame = 0;
     const shelves = document.querySelectorAll(`${subscriptionBrowse} ${shelfSelector}`);
+    const nextHighlights = new Set();
     for (const shelf of shelves) {
       const matches = !shelf.hasAttribute('is-shorts') && [...shelf.querySelectorAll(shelfTitleSelector)].some(heading =>
         heading.closest(shelfSelector) === shelf
         && !shelf.contains(heading.closest('#contents, ytd-rich-item-renderer, yt-lockup-view-model'))
         && (isSubscriptionHighlightTitle(heading.textContent)
           || isSubscriptionHighlightTitle(heading.getAttribute('title') ?? '')));
-      shelf.toggleAttribute('data-stf-subscription-highlight', matches);
+      if (!matches) continue;
+      nextHighlights.add(shelf);
+      if (!shelf.matches(':only-child')) continue;
+      const parent = shelf.parentElement;
+      const section = parent.matches('#content:only-child') ? parent.parentElement : parent;
+      if (section?.matches('ytd-rich-section-renderer')) nextHighlights.add(section);
     }
+    for (const block of markedHighlights) {
+      if (!nextHighlights.has(block)) block.removeAttribute(highlightAttribute);
+    }
+    for (const block of nextHighlights) {
+      if (!markedHighlights.has(block)) block.setAttribute(highlightAttribute, '');
+    }
+    markedHighlights = nextHighlights;
   }
 
   function attachAutoplay() {
@@ -131,7 +152,7 @@
       autoplayObserver.observe(document.documentElement, {
         subtree: true, childList: true, attributes: true,
         attributeOldValue: true,
-        attributeFilter: ['aria-checked', 'data-is-autonav-enabled', 'hidden', 'aria-hidden'],
+        attributeFilter: ['aria-checked', 'data-is-autonav-enabled', ...playerVisibilityAttributes],
       });
       scheduleAutoplay();
     } else {
@@ -155,7 +176,8 @@
       for (const button of document.querySelectorAll(autoplaySelector)) {
         if (!autoplayOn(button)) {
           attempted.delete(button);
-        } else if (!attempted.has(button) && button.getClientRects().length && !button.closest('[hidden], [aria-hidden="true"]')) {
+        } else if (!attempted.has(button) && button.getClientRects().length
+          && !button.closest('[hidden], [aria-hidden="true"]') && getComputedStyle(button).visibility === 'visible') {
           attempted.add(button);
           button.click();
         }

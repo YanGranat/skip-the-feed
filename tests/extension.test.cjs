@@ -195,6 +195,7 @@ test('autoplay retries after an off/on transition within the same frame', () => 
       location: { pathname: '/watch' },
       performance: { getEntriesByType: () => [] },
       sessionStorage: { getItem: () => null },
+      getComputedStyle: () => ({ visibility: 'visible' }),
       requestAnimationFrame(callback) { return frames.push(callback); },
       MutationObserver: class {
         constructor(callback) { this.callback = callback; observers.push(this); }
@@ -217,6 +218,136 @@ test('autoplay retries after an off/on transition within the same frame', () => 
     frames.shift()();
     assert.equal(clicks, 2);
   }
+});
+
+test('autoplay turns off when a previously hidden player becomes visible', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  const frames = [];
+  let visibility = 'hidden';
+  let clicks = 0;
+  const ancestor = { contains: element => element === player };
+  const unrelated = { contains: () => false };
+  const button = {
+    getAttribute: name => name === 'aria-checked' ? 'true' : null,
+    getClientRects: () => [1],
+    closest: () => null,
+    click() { clicks++; },
+  };
+  const player = { contains: element => element === button };
+  let observer;
+  runInNewContext(script, {
+    stfSite: globalThis.stfSite,
+    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, disableAutoplay: true }) },
+    chrome: { storage: {} },
+    document: {
+      documentElement: { dataset: {} },
+      addEventListener() {},
+      getElementById: () => player,
+      querySelectorAll: () => [button],
+    },
+    window: { addEventListener() {} },
+    location: { pathname: '/watch' },
+    performance: { getEntriesByType: () => [] },
+    sessionStorage: { getItem: () => null },
+    getComputedStyle: () => ({ visibility }),
+    requestAnimationFrame(callback) { return frames.push(callback); },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(_, options) { observer = this; this.options = options; }
+    },
+  });
+
+  frames.shift()();
+  assert.equal(clicks, 0);
+  assert.ok(observer.options.attributeFilter.includes('class'));
+  assert.ok(observer.options.attributeFilter.includes('style'));
+  observer.callback([{ target: unrelated, attributeName: 'class' }]);
+  assert.equal(frames.length, 0);
+  observer.callback([{ target: ancestor, attributeName: 'hidden' }]);
+  frames.shift()();
+  assert.equal(clicks, 0);
+
+  visibility = 'visible';
+  observer.callback([{ target: ancestor, attributeName: 'class' }]);
+  frames.shift()();
+  assert.equal(clicks, 1);
+  observer.callback([{ target: ancestor, attributeName: 'style' }]);
+  frames.shift()();
+  assert.equal(clicks, 1);
+});
+
+test('a recommendation shelf only hides its section while it is the sole content', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  const frames = [];
+  const marker = 'data-stf-subscription-highlight';
+  const makeBlock = matches => {
+    const markers = new Set();
+    return {
+      matches,
+      setAttribute: name => markers.add(name),
+      removeAttribute: name => markers.delete(name),
+      isMarked: () => markers.has(marker),
+    };
+  };
+  let hasSibling = false;
+  const section = makeBlock(selector => selector === 'ytd-rich-section-renderer');
+  const content = { matches: selector => selector === '#content:only-child', parentElement: section };
+  const shelf = makeBlock(selector => selector === ':only-child' && !hasSibling);
+  const heading = {
+    textContent: 'Most relevant',
+    closest: selector => selector.includes('ytd-rich-shelf-renderer') ? shelf : null,
+    getAttribute: () => null,
+  };
+  Object.assign(shelf, {
+    parentElement: content,
+    querySelectorAll: () => [heading],
+    hasAttribute: () => false,
+    contains: () => false,
+  });
+  const observers = [];
+  let updateSettings;
+  runInNewContext(script, {
+    stfSite: globalThis.stfSite,
+    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    chrome: { storage: {} },
+    document: {
+      documentElement: { dataset: {} },
+      addEventListener() {},
+      querySelectorAll: () => [shelf],
+    },
+    window: { addEventListener() {} },
+    location: { pathname: '/feed/subscriptions' },
+    performance: { getEntriesByType: () => [] },
+    sessionStorage: { getItem: () => null },
+    requestAnimationFrame(callback) { return frames.push(callback); },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; observers.push(this); }
+      observe() {}
+      disconnect() {}
+    },
+  });
+
+  updateSettings(defaults);
+  assert.ok(shelf.isMarked());
+  assert.ok(section.isMarked());
+  hasSibling = true;
+  observers[1].callback();
+  frames.shift()();
+  assert.ok(shelf.isMarked());
+  assert.ok(!section.isMarked());
+  hasSibling = false;
+  heading.textContent = 'Recent uploads';
+  observers[1].callback();
+  frames.shift()();
+  assert.ok(!shelf.isMarked());
+  assert.ok(!section.isMarked());
+  heading.textContent = 'Most relevant';
+  observers[1].callback();
+  frames.shift()();
+  assert.ok(section.isMarked());
+  updateSettings({ ...defaults, enabled: false });
+  assert.ok(!shelf.isMarked());
+  assert.ok(!section.isMarked());
 });
 
 test('all translations cover the same controls and manifest fields', () => {

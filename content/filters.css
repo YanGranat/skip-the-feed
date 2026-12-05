@@ -10,7 +10,7 @@
 
 :root[data-stf-page="subscriptions"][data-stf-filters~="hideSubscriptionHighlights"]
   :is(ytd-browse, ytd-two-column-browse-results-renderer)[page-subtype="subscriptions"]
-  :is([data-stf-subscription-highlight], ytd-rich-section-renderer:has(> #content:only-child > [data-stf-subscription-highlight]:only-child, > [data-stf-subscription-highlight]:only-child)) {
+  [data-stf-subscription-highlight] {
   display: none !important;
 }
 
