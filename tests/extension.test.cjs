@@ -167,6 +167,58 @@ test('autoplay is changed only when YouTube exposes an active toggle', () => {
   assert.equal(autoplayOn(toggle({})), false);
 });
 
+test('autoplay retries after an off/on transition within the same frame', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  for (const attributeName of ['aria-checked', 'data-is-autonav-enabled']) {
+    const observers = [];
+    const frames = [];
+    const player = { contains: element => element === button };
+    let checked = 'true';
+    let clicks = 0;
+    const button = {
+      getAttribute: name => name === attributeName ? checked : null,
+      getClientRects: () => [1],
+      closest: () => null,
+      click() { clicks++; },
+    };
+    runInNewContext(script, {
+      stfSite: globalThis.stfSite,
+      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, disableAutoplay: true }) },
+      chrome: { storage: {} },
+      document: {
+        documentElement: { dataset: {} },
+        addEventListener() {},
+        getElementById: () => player,
+        querySelectorAll: () => [button],
+      },
+      window: { addEventListener() {} },
+      location: { pathname: '/watch' },
+      performance: { getEntriesByType: () => [] },
+      sessionStorage: { getItem: () => null },
+      requestAnimationFrame(callback) { return frames.push(callback); },
+      MutationObserver: class {
+        constructor(callback) { this.callback = callback; observers.push(this); }
+        observe(_, options) { this.options = options; }
+      },
+    });
+
+    frames.shift()();
+    assert.equal(clicks, 1);
+    assert.equal(observers[0].options.attributeOldValue, true);
+    const change = oldValue => ({ target: button, attributeName, oldValue });
+    observers[0].callback([change('true')]);
+    frames.shift()();
+    assert.equal(clicks, 1);
+    observers[0].callback([change('true'), change('false')]);
+    frames.shift()();
+    assert.equal(clicks, 2);
+    checked = 'false';
+    observers[0].callback([change('true')]);
+    frames.shift()();
+    assert.equal(clicks, 2);
+  }
+});
+
 test('all translations cover the same controls and manifest fields', () => {
   assert.equal(new Set(features).size, features.length);
   const expected = new Set(['name', 'description', 'extensionState', 'turnOn', 'turnOff', 'filterSections',

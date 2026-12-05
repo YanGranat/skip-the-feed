@@ -16,6 +16,14 @@
   let attempted = new WeakSet();
   let usedDirectEntry = false;
   const autoplayObserver = new MutationObserver(mutations => {
+    for (const { target, attributeName, oldValue } of mutations) {
+      if (!attempted.has(target)) continue;
+      const checked = target.getAttribute('aria-checked');
+      const wasOff = (attributeName === 'aria-checked' && oldValue === 'false')
+        || (attributeName === 'data-is-autonav-enabled' && oldValue !== 'true'
+          && checked !== 'true' && checked !== 'false');
+      if (wasOff || !autoplayOn(target)) attempted.delete(target);
+    }
     if (document.getElementById('movie_player') !== player
         || mutations.some(({ target }) => player?.contains(target))) scheduleAutoplay();
   });
@@ -122,6 +130,7 @@
     if (active) {
       autoplayObserver.observe(document.documentElement, {
         subtree: true, childList: true, attributes: true,
+        attributeOldValue: true,
         attributeFilter: ['aria-checked', 'data-is-autonav-enabled', 'hidden', 'aria-hidden'],
       });
       scheduleAutoplay();
