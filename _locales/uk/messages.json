@@ -1,0 +1,146 @@
+{
+  "name": {
+    "message": "Skip the Feed"
+  },
+  "description": {
+    "message": "Приховуйте на YouTube рекомендації, Shorts та інші блоки, що відволікають."
+  },
+  "extensionState": {
+    "message": "Стан розширення"
+  },
+  "turnOn": {
+    "message": "Увімкнути"
+  },
+  "turnOff": {
+    "message": "Вимкнути"
+  },
+  "filterSections": {
+    "message": "Налаштування фільтрів"
+  },
+  "homeSection": {
+    "message": "Головна сторінка"
+  },
+  "recommendationsSection": {
+    "message": "Рекомендації"
+  },
+  "playerSection": {
+    "message": "Плеєр і бічна колонка"
+  },
+  "belowVideoSection": {
+    "message": "Під відео"
+  },
+  "navigationSection": {
+    "message": "Меню та верхня панель"
+  },
+  "language": {
+    "message": "Мова"
+  },
+  "theme": {
+    "message": "Тема"
+  },
+  "automatic": {
+    "message": "Автоматично"
+  },
+  "automaticShort": {
+    "message": "Авто"
+  },
+  "light": {
+    "message": "Світла"
+  },
+  "dark": {
+    "message": "Темна"
+  },
+  "readError": {
+    "message": "Не вдалося завантажити налаштування. Відкрийте розширення знову."
+  },
+  "saveError": {
+    "message": "Не вдалося зберегти зміну. Спробуйте ще раз."
+  },
+  "localeError": {
+    "message": "Не вдалося завантажити вибрану мову."
+  },
+  "redirectHome": {
+    "message": "Відкривати «Підписки» замість головної сторінки"
+  },
+  "hideHome": {
+    "message": "Приховати стрічку на головній"
+  },
+  "hideShorts": {
+    "message": "Приховати Shorts"
+  },
+  "hideMixes": {
+    "message": "Приховати мікси"
+  },
+  "hideSearchShelves": {
+    "message": "Приховати рекомендовані розділи в пошуку"
+  },
+  "hideExplore": {
+    "message": "Приховати «Що нового» й «У тренді»"
+  },
+  "hideSubscriptionHighlights": {
+    "message": "Приховати «Найактуальніші» в підписках"
+  },
+  "hideRelated": {
+    "message": "Приховати схожі відео"
+  },
+  "hideEndFeed": {
+    "message": "Приховати рекомендації після завершення відео"
+  },
+  "hideEndCards": {
+    "message": "Приховати елементи кінцевої заставки"
+  },
+  "hideWatchSidebar": {
+    "message": "Приховати всю бічну панель відео"
+  },
+  "hideLiveChat": {
+    "message": "Приховати чат трансляції"
+  },
+  "hidePlaylist": {
+    "message": "Приховати панель списку відтворення"
+  },
+  "hideFundraiser": {
+    "message": "Приховати збори коштів"
+  },
+  "disableAutoplay": {
+    "message": "Вимкнути автовідтворення наступного відео"
+  },
+  "hideInfoCards": {
+    "message": "Приховати інформаційні картки й анотації"
+  },
+  "hideComments": {
+    "message": "Приховати коментарі"
+  },
+  "hideAvatars": {
+    "message": "Приховати аватари в коментарях"
+  },
+  "hidePromos": {
+    "message": "Приховати товари, квитки й пропозиції"
+  },
+  "hideVideoInfo": {
+    "message": "Приховати весь блок відомостей про відео"
+  },
+  "hideChannelInfo": {
+    "message": "Приховати відомості про канал і кнопку «Підписатися»"
+  },
+  "hideActionBar": {
+    "message": "Приховати «Подобається», «Поділитися» та інші кнопки"
+  },
+  "hideDescription": {
+    "message": "Приховати опис відео"
+  },
+  "hideTranscriptChapters": {
+    "message": "Приховати текстову версію й епізоди відео"
+  },
+  "hideHeader": {
+    "message": "Приховати верхню панель"
+  },
+  "hideNotifications": {
+    "message": "Приховати кнопку сповіщень"
+  },
+  "hideMore": {
+    "message": "Приховати «Більше з YouTube»"
+  },
+  "hideSubscriptions": {
+    "message": "Приховати посилання на підписки в бічному меню"
+  }
+}

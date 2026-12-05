@@ -1,0 +1,146 @@
+{
+  "name": {
+    "message": "Skip the Feed"
+  },
+  "description": {
+    "message": "Oculta recomendaciones, Shorts y otras distracciones en YouTube."
+  },
+  "extensionState": {
+    "message": "Estado de la extensión"
+  },
+  "turnOn": {
+    "message": "Activar"
+  },
+  "turnOff": {
+    "message": "Desactivar"
+  },
+  "filterSections": {
+    "message": "Ajustes de filtros"
+  },
+  "homeSection": {
+    "message": "Página de inicio"
+  },
+  "recommendationsSection": {
+    "message": "Recomendaciones"
+  },
+  "playerSection": {
+    "message": "Reproductor y barra lateral"
+  },
+  "belowVideoSection": {
+    "message": "Debajo del vídeo"
+  },
+  "navigationSection": {
+    "message": "Menú y barra superior"
+  },
+  "language": {
+    "message": "Idioma"
+  },
+  "theme": {
+    "message": "Tema"
+  },
+  "automatic": {
+    "message": "Automático"
+  },
+  "automaticShort": {
+    "message": "Auto"
+  },
+  "light": {
+    "message": "Claro"
+  },
+  "dark": {
+    "message": "Oscuro"
+  },
+  "readError": {
+    "message": "No se pudieron cargar los ajustes. Vuelve a abrir la extensión."
+  },
+  "saveError": {
+    "message": "No se pudo guardar el cambio. Inténtalo de nuevo."
+  },
+  "localeError": {
+    "message": "No se pudo cargar el idioma seleccionado."
+  },
+  "redirectHome": {
+    "message": "Abrir Suscripciones en vez de Inicio"
+  },
+  "hideHome": {
+    "message": "Ocultar el feed de Inicio"
+  },
+  "hideShorts": {
+    "message": "Ocultar Shorts"
+  },
+  "hideMixes": {
+    "message": "Ocultar los Mix de YouTube"
+  },
+  "hideSearchShelves": {
+    "message": "Ocultar las secciones sugeridas en las búsquedas"
+  },
+  "hideExplore": {
+    "message": "Ocultar Explorar y Tendencias"
+  },
+  "hideSubscriptionHighlights": {
+    "message": "Ocultar «Lo más relevante» en Suscripciones"
+  },
+  "hideRelated": {
+    "message": "Ocultar los vídeos relacionados"
+  },
+  "hideEndFeed": {
+    "message": "Ocultar las recomendaciones al terminar el vídeo"
+  },
+  "hideEndCards": {
+    "message": "Ocultar los elementos de la pantalla final"
+  },
+  "hideWatchSidebar": {
+    "message": "Ocultar toda la barra lateral del vídeo"
+  },
+  "hideLiveChat": {
+    "message": "Ocultar el chat en directo"
+  },
+  "hidePlaylist": {
+    "message": "Ocultar el panel de la lista de reproducción"
+  },
+  "hideFundraiser": {
+    "message": "Ocultar las recaudaciones de fondos"
+  },
+  "disableAutoplay": {
+    "message": "Desactivar la reproducción automática del siguiente vídeo"
+  },
+  "hideInfoCards": {
+    "message": "Ocultar las tarjetas informativas y las anotaciones"
+  },
+  "hideComments": {
+    "message": "Ocultar los comentarios"
+  },
+  "hideAvatars": {
+    "message": "Ocultar los avatares de los comentarios"
+  },
+  "hidePromos": {
+    "message": "Ocultar productos, entradas y ofertas"
+  },
+  "hideVideoInfo": {
+    "message": "Ocultar toda la sección de detalles del vídeo"
+  },
+  "hideChannelInfo": {
+    "message": "Ocultar la información del canal y el botón «Suscribirse»"
+  },
+  "hideActionBar": {
+    "message": "Ocultar «Me gusta», «Compartir» y otros botones"
+  },
+  "hideDescription": {
+    "message": "Ocultar la descripción del vídeo"
+  },
+  "hideTranscriptChapters": {
+    "message": "Ocultar la transcripción y los capítulos"
+  },
+  "hideHeader": {
+    "message": "Ocultar la barra superior"
+  },
+  "hideNotifications": {
+    "message": "Ocultar el botón de notificaciones"
+  },
+  "hideMore": {
+    "message": "Ocultar «Más de YouTube»"
+  },
+  "hideSubscriptions": {
+    "message": "Ocultar los enlaces a suscripciones de la barra lateral"
+  }
+}

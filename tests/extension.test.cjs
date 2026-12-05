@@ -1,0 +1,183 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const test = require('node:test');
+const { runInNewContext } = require('node:vm');
+
+const root = join(__dirname, '..');
+const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+for (const script of manifest.content_scripts[0].js.slice(0, -1)) require(join(root, script));
+const { defaults, features, groups, languages, normalize, languageFor, observe } = globalThis.stfSettings;
+const { destinationFor, pageFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle } = globalThis.stfSite;
+
+test('the default view starts in subscriptions and keeps normal navigation available', () => {
+  assert.equal(destinationFor('/', defaults), '/feed/subscriptions');
+  assert.equal(defaults.hideSubscriptions, false);
+  assert.equal(defaults.hideWatchSidebar, false);
+  assert.equal(defaults.disableAutoplay, false);
+  assert.equal(destinationFor('/', { ...defaults, enabled: false }), null);
+  assert.equal(destinationFor('/', { ...defaults, redirectHome: false }), null);
+  for (const path of ['/feed/subscriptions', '/results', '/watch', '/shorts/a', '/@Example', '/live/a']) {
+    assert.equal(destinationFor(path, defaults), null, path);
+  }
+  assert.equal(pageFor('/live/a'), 'watch');
+  assert.equal(pageFor('/results'), 'search');
+  assert.equal(pageFor('/feed/subscriptions'), 'subscriptions');
+  assert.equal(pageFor('/feed/subscriptions/'), 'subscriptions');
+});
+
+test('subscription highlights are hidden by default and can be shown', () => {
+  assert.equal(normalize({}).hideSubscriptionHighlights, true);
+  assert.equal(normalize({ hideSubscriptionHighlights: false }).hideSubscriptionHighlights, false);
+});
+
+test('subscription highlights require a known section heading', () => {
+  for (const title of ['Most relevant', 'Relevanteste', '  Самые\u00a0актуальные ', 'Lo más relevante', 'Найактуальніші']) {
+    assert.equal(isSubscriptionHighlightTitle(title), true, title);
+  }
+  for (const title of ['Latest', 'Most relevant songs', 'Relevanteste Videos', 'Shorts', '']) {
+    assert.equal(isSubscriptionHighlightTitle(title), false, title);
+  }
+});
+
+test('a direct Home entry has one retry while an immediate bounce remains bounded', () => {
+  const first = redirectAttempt(4000, null, true);
+  assert.deepEqual(first, { time: 4000, retried: false });
+  assert.equal(redirectAttempt(4001, first, false), null);
+  const retry = redirectAttempt(4001, first, true);
+  assert.deepEqual(retry, { time: 4001, retried: true });
+  assert.equal(redirectAttempt(4002, retry, true), null);
+  for (const invalid of [{ time: null, retried: false }, { time: '4000', retried: false }, { time: 4000 }]) {
+    assert.deepEqual(redirectAttempt(4002, invalid, false), { time: 4002, retried: false });
+  }
+  assert.equal(redirectAttempt(6501, retry, false), null);
+  assert.equal(redirectAttempt(6501, retry, true).retried, false);
+  assert.equal(redirectAttempt(3999, first, false).time, 3999);
+});
+
+test('Home redirects only after its attempt can be recorded across navigation', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  for (const denied of ['read', 'write', null]) {
+    const dataset = {};
+    const destinations = [];
+    const records = new Map();
+    const sandbox = {
+      stfSite: globalThis.stfSite,
+      stfSettings: { features, observe: (_, listener) => listener(defaults) },
+      chrome: { storage: {} },
+      document: { documentElement: { dataset }, referrer: '', addEventListener() {} },
+      window: { addEventListener() {} },
+      performance: { getEntriesByType: () => [] },
+      MutationObserver: class {},
+      sessionStorage: {
+        getItem(key) {
+          if (denied === 'read') throw new Error('Storage unavailable');
+          return records.get(key) ?? null;
+        },
+        setItem(key, value) {
+          if (denied === 'write') throw new Error('Storage unavailable');
+          records.set(key, value);
+        },
+      },
+      location: { pathname: '/', replace: url => destinations.push(url) },
+    };
+    runInNewContext(script, sandbox);
+    assert.deepEqual(destinations, denied ? [] : ['/feed/subscriptions']);
+    assert.equal(dataset.stfFilters.includes('redirectHome'), !denied);
+    assert.ok(dataset.stfFilters.includes('hideShorts'));
+  }
+});
+
+test('explicit booleans and locale preferences survive normalization', () => {
+  const state = normalize({ enabled: false, redirectHome: false, hideShorts: 'false', language: 'uk', theme: 'neon' });
+  assert.deepEqual(state, { ...defaults, enabled: false, redirectHome: false, language: 'uk' });
+  assert.equal(languageFor('uk', 'en-US'), 'uk');
+  assert.equal(languageFor('auto', 'es-419'), 'es');
+  assert.equal(languageFor('auto', 'ru-RU'), 'ru');
+  assert.equal(languageFor('auto', 'de-CH'), 'de');
+  assert.equal(languageFor('de', 'en-US'), 'de');
+  assert.equal(normalize({ language: 'de' }).language, 'de');
+  assert.equal(languageFor('auto', 'fr-FR'), 'en');
+});
+
+test('a storage update arriving during startup is applied and removal restores its default', async () => {
+  let read;
+  let emit;
+  const settingsChanged = [];
+  observe({
+    local: { get: () => new Promise(resolve => { read = resolve; }) },
+    onChanged: { addListener: listener => { emit = listener; } },
+  }, next => settingsChanged.push(next));
+  emit({ hideShorts: { newValue: false } }, 'local');
+  emit({ hideShorts: { newValue: true } }, 'sync');
+  read({ hideShorts: true, hideComments: true });
+  await Promise.resolve();
+  assert.equal(settingsChanged[0].hideShorts, false);
+  assert.equal(settingsChanged[0].hideComments, true);
+  emit({ hideShorts: { oldValue: false } }, 'local');
+  assert.equal(settingsChanged[1].hideShorts, true);
+  assert.equal(settingsChanged[1].hideComments, true);
+});
+
+test('the toolbar icon follows the saved switch on install, startup, and storage changes', async () => {
+  const listeners = {};
+  const event = name => ({ addListener: listener => { listeners[name] = listener; } });
+  const icons = [];
+  let stored = false;
+  const sandbox = {
+    chrome: {
+      action: { setIcon: async ({ path }) => { icons.push(Object.values(path)); } },
+      runtime: { getManifest: () => manifest, onInstalled: event('install'), onStartup: event('startup') },
+      storage: {
+        local: { get: async ({ enabled }) => ({ enabled: stored ?? enabled }) },
+        onChanged: event('storage'),
+      },
+    },
+    console,
+    importScripts: script => runInNewContext(readFileSync(join(root, script), 'utf8'), sandbox),
+  };
+  runInNewContext(readFileSync(join(root, manifest.background.service_worker), 'utf8'), sandbox);
+
+  const enabled = Object.values(manifest.action.default_icon);
+  const disabled = ['assets/icon-off-16.png', 'assets/icon-off-32.png'];
+  for (const file of [...enabled, ...disabled]) {
+    assert.equal(readFileSync(join(root, file)).toString('hex', 0, 8), '89504e470d0a1a0a');
+  }
+  listeners.install();
+  listeners.startup();
+  await new Promise(setImmediate);
+  assert.deepEqual(icons, [disabled, disabled]);
+
+  listeners.storage({ enabled: { newValue: true } }, 'sync');
+  listeners.storage({ theme: { newValue: 'dark' } }, 'local');
+  await new Promise(setImmediate);
+  assert.equal(icons.length, 2);
+
+  stored = undefined;
+  listeners.storage({ enabled: { oldValue: false } }, 'local');
+  await new Promise(setImmediate);
+  assert.deepEqual(icons, [disabled, disabled, enabled]);
+});
+
+test('autoplay is changed only when YouTube exposes an active toggle', () => {
+  const toggle = attributes => ({ getAttribute: key => attributes[key] ?? null });
+  assert.equal(autoplayOn(toggle({ 'aria-checked': 'true' })), true);
+  assert.equal(autoplayOn(toggle({ 'aria-checked': 'false', 'data-is-autonav-enabled': 'true' })), false);
+  assert.equal(autoplayOn(toggle({ 'data-is-autonav-enabled': 'true' })), true);
+  assert.equal(autoplayOn(toggle({})), false);
+});
+
+test('all translations cover the same controls and manifest fields', () => {
+  assert.equal(new Set(features).size, features.length);
+  const expected = new Set(['name', 'description', 'extensionState', 'turnOn', 'turnOff', 'filterSections',
+    'language', 'theme', 'automatic', 'automaticShort', 'light', 'dark', 'readError', 'saveError', 'localeError', ...features,
+    ...Object.keys(groups)]);
+  for (const locale of languages) {
+    const messages = JSON.parse(readFileSync(join(root, '_locales', locale, 'messages.json'), 'utf8'));
+    assert.deepEqual(new Set(Object.keys(messages)), expected, locale);
+    for (const [key, entry] of Object.entries(messages)) {
+      assert.ok(entry.message.trim(), `${locale}.${key}`);
+      assert.doesNotMatch(entry.message, /\uFFFD/, `${locale}.${key}`);
+    }
+  }
+});

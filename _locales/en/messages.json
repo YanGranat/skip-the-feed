@@ -1,0 +1,146 @@
+{
+  "name": {
+    "message": "Skip the Feed"
+  },
+  "description": {
+    "message": "Hide recommendations, Shorts, and other distractions on YouTube."
+  },
+  "extensionState": {
+    "message": "Extension status"
+  },
+  "turnOn": {
+    "message": "Turn on"
+  },
+  "turnOff": {
+    "message": "Turn off"
+  },
+  "filterSections": {
+    "message": "Filter settings"
+  },
+  "homeSection": {
+    "message": "Home page"
+  },
+  "recommendationsSection": {
+    "message": "Recommendations"
+  },
+  "playerSection": {
+    "message": "Player and sidebar"
+  },
+  "belowVideoSection": {
+    "message": "Below the video"
+  },
+  "navigationSection": {
+    "message": "Menu and top bar"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "theme": {
+    "message": "Theme"
+  },
+  "automatic": {
+    "message": "Automatic"
+  },
+  "automaticShort": {
+    "message": "Auto"
+  },
+  "light": {
+    "message": "Light"
+  },
+  "dark": {
+    "message": "Dark"
+  },
+  "readError": {
+    "message": "Could not load settings. Reopen the extension to try again."
+  },
+  "saveError": {
+    "message": "Could not save this change. Try again."
+  },
+  "localeError": {
+    "message": "The selected language could not be loaded."
+  },
+  "redirectHome": {
+    "message": "Open Subscriptions instead of Home"
+  },
+  "hideHome": {
+    "message": "Hide the Home feed"
+  },
+  "hideShorts": {
+    "message": "Hide Shorts"
+  },
+  "hideMixes": {
+    "message": "Hide mixes"
+  },
+  "hideSearchShelves": {
+    "message": "Hide suggested sections in search"
+  },
+  "hideExplore": {
+    "message": "Hide Explore and Trending"
+  },
+  "hideSubscriptionHighlights": {
+    "message": "Hide “Most relevant” in Subscriptions"
+  },
+  "hideRelated": {
+    "message": "Hide related videos"
+  },
+  "hideEndFeed": {
+    "message": "Hide suggested videos when playback ends"
+  },
+  "hideEndCards": {
+    "message": "Hide end screen elements"
+  },
+  "hideWatchSidebar": {
+    "message": "Hide the entire video sidebar"
+  },
+  "hideLiveChat": {
+    "message": "Hide live chat"
+  },
+  "hidePlaylist": {
+    "message": "Hide the playlist panel"
+  },
+  "hideFundraiser": {
+    "message": "Hide fundraisers"
+  },
+  "disableAutoplay": {
+    "message": "Turn off next-video autoplay"
+  },
+  "hideInfoCards": {
+    "message": "Hide info cards and annotations"
+  },
+  "hideComments": {
+    "message": "Hide comments"
+  },
+  "hideAvatars": {
+    "message": "Hide comment avatars"
+  },
+  "hidePromos": {
+    "message": "Hide merchandise, tickets, and offers"
+  },
+  "hideVideoInfo": {
+    "message": "Hide the entire video details section"
+  },
+  "hideChannelInfo": {
+    "message": "Hide channel info and Subscribe button"
+  },
+  "hideActionBar": {
+    "message": "Hide Like, Share, and other action buttons"
+  },
+  "hideDescription": {
+    "message": "Hide the video description"
+  },
+  "hideTranscriptChapters": {
+    "message": "Hide transcript and chapters"
+  },
+  "hideHeader": {
+    "message": "Hide the top bar"
+  },
+  "hideNotifications": {
+    "message": "Hide the notifications button"
+  },
+  "hideMore": {
+    "message": "Hide More from YouTube"
+  },
+  "hideSubscriptions": {
+    "message": "Hide subscription links in the sidebar"
+  }
+}

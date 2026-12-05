@@ -1,0 +1,146 @@
+{
+  "name": {
+    "message": "Skip the Feed"
+  },
+  "description": {
+    "message": "Скрывайте рекомендации, Shorts и другие отвлекающие блоки на YouTube."
+  },
+  "extensionState": {
+    "message": "Состояние расширения"
+  },
+  "turnOn": {
+    "message": "Включить"
+  },
+  "turnOff": {
+    "message": "Выключить"
+  },
+  "filterSections": {
+    "message": "Настройки фильтров"
+  },
+  "homeSection": {
+    "message": "Главная страница"
+  },
+  "recommendationsSection": {
+    "message": "Рекомендации"
+  },
+  "playerSection": {
+    "message": "Плеер и колонка справа"
+  },
+  "belowVideoSection": {
+    "message": "Под видео"
+  },
+  "navigationSection": {
+    "message": "Меню и верхняя панель"
+  },
+  "language": {
+    "message": "Язык"
+  },
+  "theme": {
+    "message": "Тема"
+  },
+  "automatic": {
+    "message": "Автоматически"
+  },
+  "automaticShort": {
+    "message": "Авто"
+  },
+  "light": {
+    "message": "Светлая"
+  },
+  "dark": {
+    "message": "Тёмная"
+  },
+  "readError": {
+    "message": "Не удалось загрузить настройки. Откройте расширение снова."
+  },
+  "saveError": {
+    "message": "Не удалось сохранить изменение. Попробуйте ещё раз."
+  },
+  "localeError": {
+    "message": "Не удалось загрузить выбранный язык."
+  },
+  "redirectHome": {
+    "message": "Открывать «Подписки» вместо «Главной»"
+  },
+  "hideHome": {
+    "message": "Скрыть ленту на главной"
+  },
+  "hideShorts": {
+    "message": "Скрыть Shorts"
+  },
+  "hideMixes": {
+    "message": "Скрыть миксы"
+  },
+  "hideSearchShelves": {
+    "message": "Скрыть блоки рекомендаций в поиске"
+  },
+  "hideExplore": {
+    "message": "Скрыть «Навигатор» и «В тренде»"
+  },
+  "hideSubscriptionHighlights": {
+    "message": "Скрыть «Самые актуальные» в подписках"
+  },
+  "hideRelated": {
+    "message": "Скрыть похожие видео"
+  },
+  "hideEndFeed": {
+    "message": "Скрыть рекомендации после окончания видео"
+  },
+  "hideEndCards": {
+    "message": "Скрыть элементы конечной заставки"
+  },
+  "hideWatchSidebar": {
+    "message": "Скрыть всю колонку рядом с видео"
+  },
+  "hideLiveChat": {
+    "message": "Скрыть чат трансляции"
+  },
+  "hidePlaylist": {
+    "message": "Скрыть панель плейлиста"
+  },
+  "hideFundraiser": {
+    "message": "Скрыть сборы средств"
+  },
+  "disableAutoplay": {
+    "message": "Отключить автовоспроизведение следующего видео"
+  },
+  "hideInfoCards": {
+    "message": "Скрыть подсказки и аннотации"
+  },
+  "hideComments": {
+    "message": "Скрыть комментарии"
+  },
+  "hideAvatars": {
+    "message": "Скрыть аватары в комментариях"
+  },
+  "hidePromos": {
+    "message": "Скрыть товары, билеты и предложения"
+  },
+  "hideVideoInfo": {
+    "message": "Скрыть весь блок сведений о видео"
+  },
+  "hideChannelInfo": {
+    "message": "Скрыть сведения о канале и кнопку «Подписаться»"
+  },
+  "hideActionBar": {
+    "message": "Скрыть «Нравится», «Поделиться» и другие кнопки"
+  },
+  "hideDescription": {
+    "message": "Скрыть описание видео"
+  },
+  "hideTranscriptChapters": {
+    "message": "Скрыть расшифровку и эпизоды видео"
+  },
+  "hideHeader": {
+    "message": "Скрыть верхнюю панель"
+  },
+  "hideNotifications": {
+    "message": "Скрыть кнопку уведомлений"
+  },
+  "hideMore": {
+    "message": "Скрыть «Другие возможности YouTube»"
+  },
+  "hideSubscriptions": {
+    "message": "Скрыть ссылки на подписки в боковом меню"
+  }
+}

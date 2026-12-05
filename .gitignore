@@ -1,0 +1,12 @@
+/workspace/
+temporary_files/
+.agent/
+.claude/
+.codex/
+.cursor/
+node_modules/
+.env
+.env.*
+*.pem
+.DS_Store
+Thumbs.db

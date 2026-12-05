@@ -1,0 +1,96 @@
+/* Feed and search */
+:root[data-stf-page="home"][data-stf-filters~="hideHome"] ytd-browse[page-subtype="home"] :is(ytd-rich-grid-renderer, ytd-two-column-browse-results-renderer, yt-feed-nudge-renderer) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="redirectHome"]
+  :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):is([href="/"], [href^="/?"], :has(a:is([href="/"], [href^="/?"]))) {
+  display: none !important;
+}
+
+:root[data-stf-page="subscriptions"][data-stf-filters~="hideSubscriptionHighlights"]
+  :is(ytd-browse, ytd-two-column-browse-results-renderer)[page-subtype="subscriptions"]
+  :is([data-stf-subscription-highlight], ytd-rich-section-renderer:has(> #content:only-child > [data-stf-subscription-highlight]:only-child, > [data-stf-subscription-highlight]:only-child)) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideShorts"] :is(ytd-reel-shelf-renderer, ytd-reel-item-renderer, yt-shorts-lockup-view-model, yt-shorts-lockup-view-model-v2, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
+:root[data-stf-filters~="hideShorts"] :is(ytd-mini-guide-entry-renderer, ytd-guide-entry-renderer):is([href="/shorts"], [href="/feed/shorts"], :has(a:is([href="/shorts"], [href="/feed/shorts"]))),
+:root[data-stf-filters~="hideShorts"] :is(
+  :is(grid-shelf-view-model, yt-shelf-renderer, ytd-rich-shelf-renderer):has(:is(yt-shorts-lockup-view-model, yt-shorts-lockup-view-model-v2, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2)),
+  :is(ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], yt-shelf-header-layout[is-shorts]), ytd-rich-shelf-renderer[is-shorts])
+):not(:has(a:is([href="/watch"], [href^="/watch?"], [href="https://www.youtube.com/watch"], [href^="https://www.youtube.com/watch?"], [href="https://youtube.com/watch"], [href^="https://youtube.com/watch?"], [href^="//www.youtube.com/watch?"], [href^="//youtube.com/watch?"], [href^="/live/"], [href^="/playlist?"], [href^="https://www.youtube.com/live/"], [href^="https://www.youtube.com/playlist?"], [href^="https://youtube.com/live/"], [href^="https://youtube.com/playlist?"], [href^="//www.youtube.com/live/"], [href^="//www.youtube.com/playlist?"], [href^="//youtube.com/live/"], [href^="//youtube.com/playlist?"]))),
+:root[data-stf-filters~="hideShorts"] :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, yt-lockup-view-model):has(a:is([href^="/shorts/"], [href^="https://www.youtube.com/shorts/"], [href^="https://youtube.com/shorts/"], [href^="//www.youtube.com/shorts/"], [href^="//youtube.com/shorts/"])) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideMixes"] :is(ytd-radio-renderer, ytd-compact-radio-renderer, ytd-grid-radio-renderer),
+:root[data-stf-filters~="hideMixes"] :is(ytd-rich-item-renderer, ytd-playlist-renderer, ytd-compact-playlist-renderer, yt-lockup-view-model):has(a:is([href*="?list=RD"], [href*="&list=RD"])) {
+  display: none !important;
+}
+
+:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] ytd-search :is(ytd-exploratory-results-renderer, ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model),
+:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] ytd-search :is(ytd-shelf-renderer, ytd-horizontal-card-list-renderer, yt-shelf-renderer):has(:is(ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model)):not(:has(a:is([href="/watch"], [href^="/watch?"], [href="https://www.youtube.com/watch"], [href^="https://www.youtube.com/watch?"], [href="https://youtube.com/watch"], [href^="https://youtube.com/watch?"], [href^="//www.youtube.com/watch?"], [href^="//youtube.com/watch?"], [href^="/live/"], [href^="/playlist?"], [href^="https://www.youtube.com/live/"], [href^="https://www.youtube.com/playlist?"], [href^="https://youtube.com/live/"], [href^="https://youtube.com/playlist?"], [href^="//www.youtube.com/live/"], [href^="//www.youtube.com/playlist?"], [href^="//youtube.com/live/"], [href^="//youtube.com/playlist?"]))) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideExplore"] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(a:is([href^="/feed/explore"], [href^="/feed/trending"], [href="/gaming"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"])),
+:root[data-stf-filters~="hideExplore"] ytd-guide-section-renderer:has(a[href]):not(:has(a[href]:not(:is([href^="/feed/explore"], [href^="/feed/trending"], [href="/gaming"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"])))) {
+  display: none !important;
+}
+
+/* Watch page */
+:root[data-stf-filters~="hideWatchSidebar"] :is(ytd-watch-flexy, yt-watch-grid) #secondary {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideRelated"] :is(ytd-watch-flexy, yt-watch-grid) #related :is(ytd-compact-video-renderer, ytd-compact-radio-renderer, ytd-compact-playlist-renderer, yt-lockup-view-model, ytd-item-section-renderer, ytd-continuation-item-renderer, yt-chip-cloud-renderer, ytd-watch-next-secondary-results-renderer, ytd-reel-shelf-renderer, yt-related-chip-cloud-renderer, ytd-rich-grid-renderer) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideLiveChat"] :is(ytd-watch-flexy, yt-watch-grid) :is(#chat-container, ytd-live-chat-frame, yt-live-chat-overlay-renderer),
+:root[data-stf-filters~="hidePlaylist"] :is(ytd-watch-flexy, yt-watch-grid) ytd-playlist-panel-renderer,
+:root[data-stf-filters~="hideFundraiser"] :is(ytd-watch-flexy, yt-watch-grid) :is(ytd-donation-shelf-renderer, ytd-donation-unavailable-renderer, ytd-fundraiser-renderer, yt-donation-shelf-renderer, ytd-engagement-panel-section-list-renderer[target-id*="donat"], ytd-engagement-panel-section-list-renderer[target-id*="fundrais"]) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideEndFeed"] #movie_player :is(.ytp-endscreen-content, .ytp-videowall-still, .ytp-autonav-endscreen-upnext-thumbnail, .ytp-autonav-endscreen-upnext-title, .ytp-autonav-endscreen-upnext-author, .ytp-upnext-thumbnail, .ytp-upnext-title, .ytp-upnext-author),
+:root[data-stf-filters~="hideEndCards"] #movie_player :is(.ytp-ce-element, .ytp-ce-covering-overlay),
+:root[data-stf-filters~="hideInfoCards"] #movie_player :is(.ytp-cards-button, .ytp-cards-teaser, .ytp-cards-teaser-box, .ytp-cards-container, .annotation, .ytp-iv-player-content) {
+  display: none !important;
+}
+
+/* Page elements */
+:root[data-stf-filters~="hideComments"] :is(ytd-comments#comments, ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-comments-section"], ytd-comments-entry-point-header-renderer),
+:root[data-stf-filters~="hideAvatars"] :is(ytd-comment-view-model, ytd-comment-renderer) :is(#author-thumbnail, .yt-avatar-shape),
+:root[data-stf-filters~="hidePromos"] :is(ytd-merch-shelf-renderer, ytd-offer-module-renderer, ytd-ticket-shelf-renderer, ytd-primetime-promo-renderer, ytd-product-list-renderer, yt-shopping-shelf-renderer, ytd-shopping-companion-renderer, ytd-engagement-panel-section-list-renderer[target-id*="shopping"]) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideVideoInfo"] :is(ytd-watch-flexy, yt-watch-grid) :is(ytd-watch-metadata, ytd-video-primary-info-renderer, ytd-video-secondary-info-renderer),
+:root[data-stf-filters~="hideChannelInfo"] :is(ytd-watch-metadata, ytd-video-secondary-info-renderer) :is(#owner, #subscribe-button, ytd-video-owner-renderer),
+:root[data-stf-filters~="hideActionBar"] :is(ytd-watch-metadata, ytd-video-primary-info-renderer) :is(#actions, #menu-container, ytd-menu-renderer.ytd-watch-metadata),
+:root[data-stf-filters~="hideDescription"] :is(ytd-watch-metadata, ytd-video-secondary-info-renderer) :is(#description, #description-inline-expander, ytd-text-inline-expander) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideTranscriptChapters"] :is(ytd-transcript-section-renderer, ytd-video-description-transcript-section-renderer, ytd-video-description-chapters-section-renderer, ytd-macro-markers-list-renderer),
+:root[data-stf-filters~="hideTranscriptChapters"] ytd-engagement-panel-section-list-renderer:is([target-id*="transcript"], [target-id*="chapters"]) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideHeader"] :is(ytd-app > #masthead-container, ytd-masthead),
+:root[data-stf-filters~="hideNotifications"] ytd-masthead :is(ytd-notification-topbar-button-renderer, yt-notification-topbar-button-view-model) {
+  display: none !important;
+}
+
+:root[data-stf-filters~="hideHeader"] ytd-app {
+  --ytd-masthead-height: 0px;
+}
+
+:root[data-stf-filters~="hideMore"] ytd-guide-entry-renderer:has(a:is([href^="/premium"], [href^="/paid_memberships"], [href*="music.youtube.com"], [href*="youtubekids.com"], [href^="/redirect?"][href*="youtubekids"])),
+:root[data-stf-filters~="hideMore"] ytd-guide-section-renderer:has(a[href]):not(:has(a[href]:not(:is([href^="/premium"], [href^="/paid_memberships"], [href*="music.youtube.com"], [href*="youtubekids.com"], [href^="/redirect?"][href*="youtubekids"])))),
+:root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):is([href="/feed/subscriptions"], :has(a[href="/feed/subscriptions"])),
+:root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-section-renderer, ytd-guide-collapsible-section-entry-renderer):has(a[href^="/feed/channels"]) {
+  display: none !important;
+}

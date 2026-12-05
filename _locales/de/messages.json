@@ -1,0 +1,146 @@
+{
+  "name": {
+    "message": "Skip the Feed"
+  },
+  "description": {
+    "message": "Blendet Empfehlungen, Shorts und andere Ablenkungen auf YouTube aus."
+  },
+  "extensionState": {
+    "message": "Status der Erweiterung"
+  },
+  "turnOn": {
+    "message": "Einschalten"
+  },
+  "turnOff": {
+    "message": "Ausschalten"
+  },
+  "filterSections": {
+    "message": "Filtereinstellungen"
+  },
+  "homeSection": {
+    "message": "Startseite"
+  },
+  "recommendationsSection": {
+    "message": "Empfehlungen"
+  },
+  "playerSection": {
+    "message": "Videoplayer und Seitenleiste"
+  },
+  "belowVideoSection": {
+    "message": "Unter dem Video"
+  },
+  "navigationSection": {
+    "message": "Menü und obere Leiste"
+  },
+  "language": {
+    "message": "Sprache"
+  },
+  "theme": {
+    "message": "Farbschema"
+  },
+  "automatic": {
+    "message": "Automatisch"
+  },
+  "automaticShort": {
+    "message": "Auto"
+  },
+  "light": {
+    "message": "Hell"
+  },
+  "dark": {
+    "message": "Dunkel"
+  },
+  "readError": {
+    "message": "Die Einstellungen konnten nicht geladen werden. Öffne die Erweiterung erneut."
+  },
+  "saveError": {
+    "message": "Die Änderung konnte nicht gespeichert werden. Versuch es erneut."
+  },
+  "localeError": {
+    "message": "Die ausgewählte Sprache konnte nicht geladen werden."
+  },
+  "redirectHome": {
+    "message": "Abos statt der Startseite öffnen"
+  },
+  "hideHome": {
+    "message": "Feed auf der Startseite ausblenden"
+  },
+  "hideShorts": {
+    "message": "Shorts ausblenden"
+  },
+  "hideMixes": {
+    "message": "YouTube-Mixe ausblenden"
+  },
+  "hideSearchShelves": {
+    "message": "Vorgeschlagene Bereiche in der Suche ausblenden"
+  },
+  "hideExplore": {
+    "message": "„Entdecken“ und „Trends“ ausblenden"
+  },
+  "hideSubscriptionHighlights": {
+    "message": "„Relevanteste“ im Abo-Feed ausblenden"
+  },
+  "hideRelated": {
+    "message": "Ähnliche Videos ausblenden"
+  },
+  "hideEndFeed": {
+    "message": "Videovorschläge nach der Wiedergabe ausblenden"
+  },
+  "hideEndCards": {
+    "message": "Abspannelemente ausblenden"
+  },
+  "hideWatchSidebar": {
+    "message": "Gesamte Seitenleiste neben dem Video ausblenden"
+  },
+  "hideLiveChat": {
+    "message": "Livechat ausblenden"
+  },
+  "hidePlaylist": {
+    "message": "Playlist-Bereich ausblenden"
+  },
+  "hideFundraiser": {
+    "message": "Spendenaktionen ausblenden"
+  },
+  "disableAutoplay": {
+    "message": "Automatische Wiedergabe des nächsten Videos ausschalten"
+  },
+  "hideInfoCards": {
+    "message": "Infokarten und Anmerkungen ausblenden"
+  },
+  "hideComments": {
+    "message": "Kommentare ausblenden"
+  },
+  "hideAvatars": {
+    "message": "Profilbilder in Kommentaren ausblenden"
+  },
+  "hidePromos": {
+    "message": "Merchandising, Tickets und Angebote ausblenden"
+  },
+  "hideVideoInfo": {
+    "message": "Gesamten Bereich mit Videodetails ausblenden"
+  },
+  "hideChannelInfo": {
+    "message": "Kanalinfos und Schaltfläche „Abonnieren“ ausblenden"
+  },
+  "hideActionBar": {
+    "message": "„Mag ich“, „Teilen“ und weitere Aktionen ausblenden"
+  },
+  "hideDescription": {
+    "message": "Videobeschreibung ausblenden"
+  },
+  "hideTranscriptChapters": {
+    "message": "Transkript und Videokapitel ausblenden"
+  },
+  "hideHeader": {
+    "message": "Obere Leiste ausblenden"
+  },
+  "hideNotifications": {
+    "message": "Schaltfläche für Benachrichtigungen ausblenden"
+  },
+  "hideMore": {
+    "message": "„Mehr von YouTube“ ausblenden"
+  },
+  "hideSubscriptions": {
+    "message": "Abo-Links in der Seitenleiste ausblenden"
+  }
+}

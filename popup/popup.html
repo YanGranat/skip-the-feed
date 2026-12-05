@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skip the Feed</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="../settings.js"></script>
+  <script defer src="select.js"></script>
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <main class="panel" id="app" aria-busy="true">
+    <header class="masthead">
+      <img class="brand-mark" src="../assets/mark.svg" width="32" height="32" alt="">
+      <h1>Skip the Feed</h1>
+      <div class="preferences">
+        <div class="select-field">
+          <span id="language-label" data-copy="language" hidden>Language</span>
+          <button type="button" id="language" class="select-trigger" role="combobox" aria-expanded="false"
+            aria-controls="language-options" aria-labelledby="language-label language-value" disabled>
+            <span class="select-value" aria-hidden="true"></span><span id="language-value" class="select-accessible-value" hidden></span>
+          </button>
+          <div class="select-options" id="language-options" role="listbox" aria-labelledby="language-label" hidden>
+            <div role="option" id="language-auto" data-value="auto" data-copy="automatic">Automatic</div>
+            <div role="option" id="language-de" data-value="de" data-short="DE" lang="de">Deutsch</div>
+            <div role="option" id="language-en" data-value="en" data-short="EN" lang="en">English</div>
+            <div role="option" id="language-es" data-value="es" data-short="ES" lang="es">Español</div>
+            <div role="option" id="language-ru" data-value="ru" data-short="RU" lang="ru">Русский</div>
+            <div role="option" id="language-uk" data-value="uk" data-short="UK" lang="uk">Українська</div>
+          </div>
+        </div>
+        <div class="select-field">
+          <span id="theme-label" data-copy="theme" hidden>Theme</span>
+          <button type="button" id="theme" class="select-trigger" role="combobox" aria-expanded="false"
+            aria-controls="theme-options" aria-labelledby="theme-label theme-value" disabled>
+            <span class="select-value" aria-hidden="true"></span><span id="theme-value" class="select-accessible-value" hidden></span>
+          </button>
+          <div class="select-options" id="theme-options" role="listbox" aria-labelledby="theme-label" hidden>
+            <div role="option" id="theme-auto" data-value="auto" data-copy="automatic">Automatic</div>
+            <div role="option" id="theme-light" data-value="light" data-copy="light">Light</div>
+            <div role="option" id="theme-dark" data-value="dark" data-copy="dark">Dark</div>
+          </div>
+        </div>
+      </div>
+      <div class="master" role="group" data-copy-label="extensionState">
+        <button type="button" data-enabled="false" data-copy-label="turnOff" aria-pressed="false" disabled>OFF</button>
+        <button type="button" data-enabled="true" data-copy-label="turnOn" aria-pressed="false" disabled>ON</button>
+      </div>
+    </header>
+    <div role="status"><p id="status" hidden></p></div>
+    <section id="filters" data-copy-label="filterSections" tabindex="0">
+      <div id="rows"></div>
+    </section>
+    <footer class="popup-footer" id="version"></footer>
+  </main>
+  <template id="chevron">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </template>
+  <template id="selection-mark">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+  </template>
+</body>
+</html>
