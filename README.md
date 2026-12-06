@@ -2,6 +2,8 @@
 
 Skip the Feed is a Chrome extension that lets you choose what appears on desktop YouTube. Start in Subscriptions and watch with fewer recommendations around the videos you choose.
 
+[Download the latest release](https://github.com/YanGranat/skip-the-feed/releases/latest)
+
 ## Features
 
 - **Home and Subscriptions.** Open Subscriptions instead of Home, hide the Home feed, or remove the “Most relevant” shelf from Subscriptions.
