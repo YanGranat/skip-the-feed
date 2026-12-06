@@ -16,10 +16,7 @@
 
 :root[data-stf-filters~="hideShorts"] :is(ytd-reel-shelf-renderer, ytd-reel-item-renderer, yt-shorts-lockup-view-model, yt-shorts-lockup-view-model-v2, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
 :root[data-stf-filters~="hideShorts"] :is(ytd-mini-guide-entry-renderer, ytd-guide-entry-renderer):is([href="/shorts"], [href="/feed/shorts"], :has(a:is([href="/shorts"], [href="/feed/shorts"]))),
-:root[data-stf-filters~="hideShorts"] :is(
-  :is(grid-shelf-view-model, yt-shelf-renderer, ytd-rich-shelf-renderer):has(:is(yt-shorts-lockup-view-model, yt-shorts-lockup-view-model-v2, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2)),
-  :is(ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], yt-shelf-header-layout[is-shorts]), ytd-rich-shelf-renderer[is-shorts])
-):not(:has(a:is([href="/watch"], [href^="/watch?"], [href="https://www.youtube.com/watch"], [href^="https://www.youtube.com/watch?"], [href="https://youtube.com/watch"], [href^="https://youtube.com/watch?"], [href^="//www.youtube.com/watch?"], [href^="//youtube.com/watch?"], [href^="/live/"], [href^="/playlist?"], [href^="https://www.youtube.com/live/"], [href^="https://www.youtube.com/playlist?"], [href^="https://youtube.com/live/"], [href^="https://youtube.com/playlist?"], [href^="//www.youtube.com/live/"], [href^="//www.youtube.com/playlist?"], [href^="//youtube.com/live/"], [href^="//youtube.com/playlist?"]))),
+:root[data-stf-filters~="hideShorts"] [data-stf-hidden-shelf~="hideShorts"],
 :root[data-stf-filters~="hideShorts"] :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, yt-lockup-view-model):has(a:is([href^="/shorts/"], [href^="https://www.youtube.com/shorts/"], [href^="https://youtube.com/shorts/"], [href^="//www.youtube.com/shorts/"], [href^="//youtube.com/shorts/"])) {
   display: none !important;
 }
@@ -30,7 +27,7 @@
 }
 
 :root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] ytd-search :is(ytd-exploratory-results-renderer, ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model),
-:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] ytd-search :is(ytd-shelf-renderer, ytd-horizontal-card-list-renderer, yt-shelf-renderer):has(:is(ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model)):not(:has(a:is([href="/watch"], [href^="/watch?"], [href="https://www.youtube.com/watch"], [href^="https://www.youtube.com/watch?"], [href="https://youtube.com/watch"], [href^="https://youtube.com/watch?"], [href^="//www.youtube.com/watch?"], [href^="//youtube.com/watch?"], [href^="/live/"], [href^="/playlist?"], [href^="https://www.youtube.com/live/"], [href^="https://www.youtube.com/playlist?"], [href^="https://youtube.com/live/"], [href^="https://youtube.com/playlist?"], [href^="//www.youtube.com/live/"], [href^="//www.youtube.com/playlist?"], [href^="//youtube.com/live/"], [href^="//youtube.com/playlist?"]))) {
+:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] [data-stf-hidden-shelf~="hideSearchShelves"] {
   display: none !important;
 }
 

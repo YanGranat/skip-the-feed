@@ -63,7 +63,7 @@ test('Home redirects only after its attempt can be recorded across navigation', 
     const records = new Map();
     const sandbox = {
       stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener(defaults) },
+      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false }) },
       chrome: { storage: {} },
       document: { documentElement: { dataset }, referrer: '', addEventListener() {} },
       window: { addEventListener() {} },
@@ -84,7 +84,7 @@ test('Home redirects only after its attempt can be recorded across navigation', 
     runInNewContext(script, sandbox);
     assert.deepEqual(destinations, denied ? [] : ['/feed/subscriptions']);
     assert.equal(dataset.stfFilters.includes('redirectHome'), !denied);
-    assert.ok(dataset.stfFilters.includes('hideShorts'));
+    assert.ok(dataset.stfFilters.includes('hideHome'));
   }
 });
 
@@ -183,7 +183,7 @@ test('autoplay retries after an off/on transition within the same frame', () => 
     };
     runInNewContext(script, {
       stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, disableAutoplay: true }) },
+      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, disableAutoplay: true }) },
       chrome: { storage: {} },
       document: {
         documentElement: { dataset: {} },
@@ -237,7 +237,7 @@ test('autoplay turns off when a previously hidden player becomes visible', () =>
   let observer;
   runInNewContext(script, {
     stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, disableAutoplay: true }) },
+    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, disableAutoplay: true }) },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
@@ -322,12 +322,14 @@ test('a recommendation shelf only hides its section while it is the sole content
     requestAnimationFrame(callback) { return frames.push(callback); },
     MutationObserver: class {
       constructor(callback) { this.callback = callback; observers.push(this); }
-      observe() {}
+      observe(_, options) { this.attributes = options.attributeFilter; }
       disconnect() {}
     },
   });
 
-  updateSettings(defaults);
+  const settings = { ...defaults, hideShorts: false };
+  updateSettings(settings);
+  assert.ok(observers[1].attributes.includes('role'));
   assert.ok(shelf.isMarked());
   assert.ok(section.isMarked());
   hasSibling = true;
@@ -345,9 +347,71 @@ test('a recommendation shelf only hides its section while it is the sole content
   observers[1].callback();
   frames.shift()();
   assert.ok(section.isMarked());
-  updateSettings({ ...defaults, enabled: false });
+  updateSettings({ ...settings, enabled: false });
   assert.ok(!shelf.isMarked());
   assert.ok(!section.isMarked());
+});
+
+test('mixed recommendation shelves are reevaluated when their video links change', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  const frames = [];
+  const attributes = new Map();
+  let containsVideo = false;
+  const shelf = {
+    isConnected: true,
+    matches: selector => selector === globalThis.stfSite.shelfMatches.hideSearchShelves && !containsVideo,
+    getAttribute: name => attributes.get(name) ?? null,
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: name => attributes.delete(name),
+    parentElement: null,
+  };
+  const link = { closest: () => shelf };
+  const location = { pathname: '/results' };
+  const listeners = new Map();
+  const observers = [];
+  let updateSettings;
+  runInNewContext(script, {
+    stfSite: globalThis.stfSite,
+    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    chrome: { storage: {} },
+    document: {
+      documentElement: { dataset: {} },
+      querySelectorAll: () => [shelf],
+      addEventListener: (event, listener) => listeners.set(event, listener),
+    },
+    window: { addEventListener: (event, listener) => listeners.set(event, listener) },
+    location,
+    performance: { getEntriesByType: () => [] },
+    sessionStorage: { getItem: () => null },
+    requestAnimationFrame(callback) { return frames.push(callback); },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; observers.push(this); }
+      observe(_, options) { this.attributes = options.attributeFilter; }
+      disconnect() {}
+    },
+  });
+
+  const marker = 'data-stf-hidden-shelf';
+  updateSettings({ ...defaults, hideShorts: false });
+  const observer = observers.find(candidate => candidate.attributes?.includes('href'));
+  assert.ok(observer);
+  assert.equal(attributes.get(marker), 'hideSearchShelves');
+  containsVideo = true;
+  observer.callback([{ target: link, addedNodes: [], removedNodes: [] }]);
+  frames.shift()();
+  assert.ok(!attributes.has(marker));
+  containsVideo = false;
+  observer.callback([{ target: link, addedNodes: [], removedNodes: [] }]);
+  frames.shift()();
+  assert.equal(attributes.get(marker), 'hideSearchShelves');
+  location.pathname = '/@Fixture';
+  listeners.get('yt-navigate-finish')();
+  assert.ok(!attributes.has(marker));
+  location.pathname = '/results';
+  listeners.get('popstate')();
+  assert.equal(attributes.get(marker), 'hideSearchShelves');
+  updateSettings({ ...defaults, enabled: false });
+  assert.ok(!attributes.has(marker));
 });
 
 test('all translations cover the same controls and manifest fields', () => {
