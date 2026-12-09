@@ -34,8 +34,8 @@
     ...Object.fromEntries(features.map(key => [key, initialFilters.has(key)])),
   });
 
-  function normalize(value = {}) {
-    return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
+  function normalize(value = {}, settingDefaults = defaults) {
+    return Object.fromEntries(Object.entries(settingDefaults).map(([key, fallback]) => {
       const current = value[key];
       if (key === 'language') return [key, languages.includes(current) ? current : fallback];
       if (key === 'theme') return [key, ['light', 'dark'].includes(current) ? current : fallback];
@@ -49,8 +49,8 @@
     return languages.includes(base) ? base : 'en';
   }
 
-  function observe(storage, onSettings, onError = console.error) {
-    const keys = Object.keys(defaults);
+  function observe(storage, onSettings, onError = console.error, settingDefaults = defaults) {
+    const keys = Object.keys(settingDefaults);
     let values;
     const pending = {};
 
@@ -60,13 +60,13 @@
         .map(key => [key, changes[key].newValue]));
       if (!Object.keys(updates).length) return;
       Object.assign(values ?? pending, updates);
-      if (values) onSettings(normalize(values), Object.keys(updates));
+      if (values) onSettings(normalize(values, settingDefaults), Object.keys(updates));
     }
 
     storage.onChanged.addListener(changed);
     storage.local.get(keys).then(stored => {
       values = { ...stored, ...pending };
-      onSettings(normalize(values), Object.keys(pending));
+      onSettings(normalize(values, settingDefaults), Object.keys(pending));
     }).catch(onError);
   }
 

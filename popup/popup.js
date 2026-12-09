@@ -1,7 +1,13 @@
 (() => {
   'use strict';
 
-  const { groups, languageFor, observe } = globalThis.stfSettings;
+  const { defaults, groups, languageFor, observe } = globalThis.stfSettings;
+  const popupDefaults = {
+    ...defaults,
+    ...Object.fromEntries(Object.keys(groups).map(group => [
+      `section:${group}`, group === 'homeSection' || group === 'recommendationsSection',
+    ])),
+  };
   if (!chrome.extension.getViews({ type: 'popup' }).includes(window)) {
     document.documentElement.dataset.view = 'tab';
   }
@@ -13,6 +19,7 @@
   const chevron = document.querySelector('#chevron');
   const masterOptions = [...document.querySelectorAll('.master button')];
   const inputs = new Map();
+  const sections = new Map();
   const preferences = new Map(['language', 'theme'].map(key => [
     key, globalThis.stfMountSelect(document.getElementById(key), value => save(key, value)),
   ]));
@@ -72,6 +79,10 @@
 
   function renderValues() {
     renderStatus();
+    for (const [key, section] of sections) {
+      const open = valueFor(key);
+      if (section.open !== open) section.open = open;
+    }
     if (!settings || !localeReady) return;
     const active = valueFor('enabled');
     brandMark.src = active ? '../assets/mark.svg' : '../assets/mark-off.svg';
@@ -119,8 +130,13 @@
     for (const [group, keys] of Object.entries(groups)) {
       const section = document.createElement('details');
       section.className = 'filter-section';
-      section.open = group === 'homeSection' || group === 'recommendationsSection';
+      const key = `section:${group}`;
+      sections.set(key, section);
       const summary = document.createElement('summary');
+      summary.addEventListener('click', event => {
+        event.preventDefault();
+        save(key, !section.open);
+      });
       const title = document.createElement('span');
       title.dataset.copy = group;
       summary.append(title, chevron.content.cloneNode(true));
@@ -205,5 +221,5 @@
     renderCopy();
     renderStatus();
     app.setAttribute('aria-busy', 'false');
-  });
+  }, popupDefaults);
 })();

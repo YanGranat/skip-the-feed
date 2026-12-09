@@ -119,6 +119,33 @@ test('a storage update arriving during startup is applied and removal restores i
   assert.equal(settingsChanged[1].hideComments, true);
 });
 
+test('popup section preferences preserve false and do not reach filter observers', async () => {
+  const popupDefaults = { ...defaults, 'section:homeSection': true, 'section:playerSection': false };
+  const changes = { 'section:homeSection': { newValue: false }, 'section:playerSection': { newValue: true } };
+  const listeners = [];
+  const storage = {
+    local: { get: async keys => {
+      const stored = { 'section:homeSection': false, 'section:playerSection': 'true', hideShorts: false };
+      return Object.fromEntries(keys.filter(key => Object.hasOwn(stored, key)).map(key => [key, stored[key]]));
+    } },
+    onChanged: { addListener: listener => listeners.push(listener) },
+  };
+  const filterValues = [];
+  const popupValues = [];
+  observe(storage, next => filterValues.push(next));
+  observe(storage, next => popupValues.push(next), assert.fail, popupDefaults);
+  await Promise.resolve();
+  assert.equal(filterValues[0].hideShorts, false);
+  assert.ok(!Object.hasOwn(filterValues[0], 'section:homeSection'));
+  assert.equal(popupValues[0]['section:homeSection'], false);
+  assert.equal(popupValues[0]['section:playerSection'], false);
+  for (const listener of listeners) listener(changes, 'local');
+  assert.equal(filterValues.length, 1);
+  assert.equal(popupValues[1]['section:playerSection'], true);
+  for (const listener of listeners) listener({ 'section:homeSection': { oldValue: false } }, 'local');
+  assert.equal(popupValues[2]['section:homeSection'], true);
+});
+
 test('the toolbar icon follows the saved switch on install, startup, and storage changes', async () => {
   const listeners = {};
   const event = name => ({ addListener: listener => { listeners[name] = listener; } });
