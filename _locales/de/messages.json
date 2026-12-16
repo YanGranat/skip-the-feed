@@ -140,6 +140,12 @@
   "hideMore": {
     "message": "„Mehr von YouTube“ ausblenden"
   },
+  "hideReportHistory": {
+    "message": "Meldeverlauf in der Seitenleiste ausblenden"
+  },
+  "hideGuideFooter": {
+    "message": "Links unten in der Seitenleiste ausblenden"
+  },
   "hideSubscriptions": {
     "message": "Abo-Links in der Seitenleiste ausblenden"
   }

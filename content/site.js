@@ -22,6 +22,33 @@
     hideSearchShelves: `ytd-search ${shelfContainers.hideSearchShelves}:has(:is(ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model)):not(:has(${videoLinkSelector}))`,
   });
 
+  const explorePaths = new Set([
+    '/feed/explore', '/feed/trending', '/feed/storefront', '/gaming', '/news', '/sports',
+    '/podcasts', '/learning', '/playables', '/channel_memberships', '/music', '/movies',
+    '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ', '/channel/UC4R8DWoMoI7CAwX8_LjQHig',
+  ]);
+
+  function guideFilterFor(href) {
+    if (!href) return;
+    let url;
+    try {
+      url = new URL(href, 'https://www.youtube.com');
+    } catch {
+      return;
+    }
+    if (url.hostname === 'music.youtube.com' || url.hostname === 'www.youtubekids.com'
+      || url.hostname === 'youtubekids.com') return 'hideMore';
+    if (url.hostname !== 'www.youtube.com' && url.hostname !== 'youtube.com') return;
+    const path = url.pathname.replace(/\/$/, '');
+    if (explorePaths.has(path) || path.startsWith('/feed/explore/') || path.startsWith('/feed/trending/')) return 'hideExplore';
+    if (path === '/reporthistory') return 'hideReportHistory';
+    if (path === '/labs' || path === '/premium' || path === '/paid_memberships'
+      || path.startsWith('/premium/') || path.startsWith('/paid_memberships/')) return 'hideMore';
+    if (path === '/redirect' && /^(?:https?:)?\/\/(?:www\.)?youtubekids\.com(?:[/:?]|$)/i.test(url.searchParams.get('q'))) {
+      return 'hideMore';
+    }
+  }
+
   function pageFor(path) {
     if (path === '/') return 'home';
     if (path === subscriptions || path === `${subscriptions}/`) return 'subscriptions';
@@ -61,6 +88,6 @@
 
   globalThis.stfSite = Object.freeze({
     subscriptions, autoplaySelector, shelfContainers, shelfMatches,
-    pageFor, destinationFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle,
+    pageFor, destinationFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle, guideFilterFor,
   });
 })();

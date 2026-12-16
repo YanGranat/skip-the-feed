@@ -140,6 +140,12 @@
   "hideMore": {
     "message": "Приховати «Більше з YouTube»"
   },
+  "hideReportHistory": {
+    "message": "Приховати історію скарг у бічному меню"
+  },
+  "hideGuideFooter": {
+    "message": "Приховати посилання внизу бічного меню"
+  },
   "hideSubscriptions": {
     "message": "Приховати посилання на підписки в бічному меню"
   }

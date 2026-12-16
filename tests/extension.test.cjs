@@ -8,7 +8,7 @@ const root = join(__dirname, '..');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 for (const script of manifest.content_scripts[0].js.slice(0, -1)) require(join(root, script));
 const { defaults, features, groups, languages, normalize, languageFor, observe } = globalThis.stfSettings;
-const { destinationFor, pageFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle } = globalThis.stfSite;
+const { destinationFor, pageFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle, guideFilterFor } = globalThis.stfSite;
 
 test('the default view starts in subscriptions and keeps normal navigation available', () => {
   assert.equal(destinationFor('/', defaults), '/feed/subscriptions');
@@ -40,6 +40,90 @@ test('subscription highlights require a known section heading', () => {
   }
 });
 
+test('guide filters distinguish YouTube categories, products and report history', () => {
+  const paths = {
+    hideExplore: [
+      '/feed/storefront?bp=example', '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ', '/channel/UC4R8DWoMoI7CAwX8_LjQHig',
+      '/gaming', '/playables', '/channel_memberships', '/feed/trending', '/feed/explore',
+    ],
+    hideMore: [
+      '/premium', '/labs', '/paid_memberships', 'https://music.youtube.com/', 'https://www.youtubekids.com/',
+      '/redirect?q=https%3A%2F%2Fyoutubekids.com%2F',
+    ],
+    hideReportHistory: ['/reporthistory', 'https://www.youtube.com/reporthistory/?hl=en'],
+  };
+  for (const [filter, links] of Object.entries(paths)) {
+    for (const href of links) assert.equal(guideFilterFor(href), filter, href);
+  }
+  for (const href of [null, '', '/feed/subscriptions', '/feed/channels', '/channel/example', '/new',
+    '/watch?v=example', '/reporthistory-other', 'https://example.org/labs', '/redirect?q=https://example.org/']) {
+    assert.equal(guideFilterFor(href), undefined, href);
+  }
+});
+
+test('a sidebar group stays visible until every navigation item is hidden', () => {
+  const script = readFileSync(join(root, manifest.content_scripts[0].js.at(-1)), 'utf8');
+  const entry = href => ({
+    matches: () => false,
+    querySelector: () => null,
+    getAttribute: () => href,
+  });
+  const items = [entry('/reporthistory')];
+  const attributes = new Map();
+  const group = {
+    isConnected: true,
+    matches: selector => selector.includes('ytd-guide-section-renderer'),
+    querySelectorAll: () => items,
+    getAttribute: name => attributes.get(name),
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: name => attributes.delete(name),
+  };
+  let updateSettings;
+  let changed;
+  const frames = [];
+  runInNewContext(script, {
+    stfSite: globalThis.stfSite,
+    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    chrome: { storage: {} },
+    document: {
+      documentElement: { dataset: {} },
+      querySelectorAll: () => [group],
+      addEventListener() {},
+    },
+    window: { addEventListener() {} },
+    location: { pathname: '/feed/history' },
+    performance: { getEntriesByType: () => [] },
+    sessionStorage: { getItem: () => null },
+    requestAnimationFrame(callback) { return frames.push(callback); },
+    MutationObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe() { changed = this.callback; }
+      disconnect() {}
+    },
+  });
+  const refresh = () => {
+    changed([{ target: { closest: () => group }, addedNodes: [], removedNodes: [] }]);
+    frames.shift()();
+  };
+  const marker = 'data-stf-hidden-block';
+  const settings = { ...defaults, hideReportHistory: true };
+  updateSettings(settings);
+  assert.equal(attributes.get(marker), 'hideReportHistory');
+  items.push(entry('/account'), entry(null));
+  refresh();
+  assert.ok(!attributes.has(marker));
+  items.splice(1, 1);
+  refresh();
+  assert.ok(!attributes.has(marker));
+  items[1] = entry('/labs');
+  refresh();
+  assert.ok(!attributes.has(marker));
+  updateSettings({ ...settings, hideMore: true });
+  assert.ok(attributes.has(marker));
+  updateSettings({ ...settings, enabled: false });
+  assert.ok(!attributes.has(marker));
+});
+
 test('a direct Home entry has one retry while an immediate bounce remains bounded', () => {
   const first = redirectAttempt(4000, null, true);
   assert.deepEqual(first, { time: 4000, retried: false });
@@ -63,7 +147,7 @@ test('Home redirects only after its attempt can be recorded across navigation', 
     const records = new Map();
     const sandbox = {
       stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false }) },
+      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false }) },
       chrome: { storage: {} },
       document: { documentElement: { dataset }, referrer: '', addEventListener() {} },
       window: { addEventListener() {} },
@@ -210,7 +294,7 @@ test('autoplay retries after an off/on transition within the same frame', () => 
     };
     runInNewContext(script, {
       stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, disableAutoplay: true }) },
+      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false, disableAutoplay: true }) },
       chrome: { storage: {} },
       document: {
         documentElement: { dataset: {} },
@@ -264,7 +348,7 @@ test('autoplay turns off when a previously hidden player becomes visible', () =>
   let observer;
   runInNewContext(script, {
     stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, disableAutoplay: true }) },
+    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false, disableAutoplay: true }) },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
@@ -418,7 +502,7 @@ test('mixed recommendation shelves are reevaluated when their video links change
     },
   });
 
-  const marker = 'data-stf-hidden-shelf';
+  const marker = 'data-stf-hidden-block';
   updateSettings({ ...defaults, hideShorts: false });
   const observer = observers.find(candidate => candidate.attributes?.includes('href'));
   assert.ok(observer);

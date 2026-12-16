@@ -16,7 +16,7 @@
 
 :root[data-stf-filters~="hideShorts"] :is(ytd-reel-shelf-renderer, ytd-reel-item-renderer, yt-shorts-lockup-view-model, yt-shorts-lockup-view-model-v2, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
 :root[data-stf-filters~="hideShorts"] :is(ytd-mini-guide-entry-renderer, ytd-guide-entry-renderer):is([href="/shorts"], [href="/feed/shorts"], :has(a:is([href="/shorts"], [href="/feed/shorts"]))),
-:root[data-stf-filters~="hideShorts"] [data-stf-hidden-shelf~="hideShorts"],
+:root[data-stf-filters~="hideShorts"] [data-stf-hidden-block~="hideShorts"],
 :root[data-stf-filters~="hideShorts"] :is(ytd-rich-item-renderer, ytd-video-renderer, ytd-compact-video-renderer, ytd-grid-video-renderer, yt-lockup-view-model):has(a:is([href^="/shorts/"], [href^="https://www.youtube.com/shorts/"], [href^="https://youtube.com/shorts/"], [href^="//www.youtube.com/shorts/"], [href^="//youtube.com/shorts/"])) {
   display: none !important;
 }
@@ -27,12 +27,7 @@
 }
 
 :root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] ytd-search :is(ytd-exploratory-results-renderer, ytd-search-refinement-card-renderer, ytd-search-refinements-renderer, ytd-related-searches-renderer, yt-search-refinements-view-model, yt-search-refinement-card-view-model),
-:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] [data-stf-hidden-shelf~="hideSearchShelves"] {
-  display: none !important;
-}
-
-:root[data-stf-filters~="hideExplore"] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(a:is([href^="/feed/explore"], [href^="/feed/trending"], [href="/gaming"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"])),
-:root[data-stf-filters~="hideExplore"] ytd-guide-section-renderer:has(a[href]):not(:has(a[href]:not(:is([href^="/feed/explore"], [href^="/feed/trending"], [href="/gaming"], [href="/news"], [href="/sports"], [href="/podcasts"], [href="/learning"])))) {
+:root[data-stf-page="search"][data-stf-filters~="hideSearchShelves"] [data-stf-hidden-block~="hideSearchShelves"] {
   display: none !important;
 }
 
@@ -85,8 +80,10 @@
   --ytd-masthead-height: 0px;
 }
 
-:root[data-stf-filters~="hideMore"] ytd-guide-entry-renderer:has(a:is([href^="/premium"], [href^="/paid_memberships"], [href*="music.youtube.com"], [href*="youtubekids.com"], [href^="/redirect?"][href*="youtubekids"])),
-:root[data-stf-filters~="hideMore"] ytd-guide-section-renderer:has(a[href]):not(:has(a[href]:not(:is([href^="/premium"], [href^="/paid_memberships"], [href*="music.youtube.com"], [href*="youtubekids.com"], [href^="/redirect?"][href*="youtubekids"])))),
+:root[data-stf-filters~="hideExplore"] [data-stf-hidden-block~="hideExplore"],
+:root[data-stf-filters~="hideMore"] [data-stf-hidden-block~="hideMore"],
+:root[data-stf-filters~="hideReportHistory"] [data-stf-hidden-block~="hideReportHistory"],
+:root[data-stf-filters~="hideGuideFooter"] ytd-guide-renderer #footer,
 :root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):is([href="/feed/subscriptions"], :has(a[href="/feed/subscriptions"])),
 :root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-section-renderer, ytd-guide-collapsible-section-entry-renderer):has(a[href^="/feed/channels"]) {
   display: none !important;

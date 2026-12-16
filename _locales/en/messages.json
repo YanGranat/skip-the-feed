@@ -140,6 +140,12 @@
   "hideMore": {
     "message": "Hide More from YouTube"
   },
+  "hideReportHistory": {
+    "message": "Hide Report history in the sidebar"
+  },
+  "hideGuideFooter": {
+    "message": "Hide links at the bottom of the sidebar"
+  },
   "hideSubscriptions": {
     "message": "Hide subscription links in the sidebar"
   }

@@ -140,6 +140,12 @@
   "hideMore": {
     "message": "Ocultar «Más de YouTube»"
   },
+  "hideReportHistory": {
+    "message": "Ocultar el historial de denuncias en la barra lateral"
+  },
+  "hideGuideFooter": {
+    "message": "Ocultar los enlaces al pie de la barra lateral"
+  },
   "hideSubscriptions": {
     "message": "Ocultar los enlaces a suscripciones de la barra lateral"
   }

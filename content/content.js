@@ -3,12 +3,15 @@
 
   const { features, observe } = globalThis.stfSettings;
   const { autoplaySelector, pageFor, destinationFor, redirectAttempt, autoplayOn,
-    isSubscriptionHighlightTitle, shelfContainers, shelfMatches } = globalThis.stfSite;
+    isSubscriptionHighlightTitle, shelfContainers, shelfMatches, guideFilterFor } = globalThis.stfSite;
   const subscriptionBrowse = ':is(ytd-browse, ytd-two-column-browse-results-renderer)[page-subtype="subscriptions"]';
   const shelfSelector = ':is(ytd-rich-shelf-renderer, ytd-shelf-renderer, ytd-reel-shelf-renderer)';
   const shelfTitleSelector = '#title, #title-text, #grid-title, h2, h3, [role="heading"], yt-formatted-string[title]';
   const highlightAttribute = 'data-stf-subscription-highlight';
-  const shelfAttribute = 'data-stf-hidden-shelf';
+  const hiddenAttribute = 'data-stf-hidden-block';
+  const guideEntries = 'ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer';
+  const guideGroups = 'ytd-guide-section-renderer, ytd-guide-collapsible-section-entry-renderer, ytd-guide-collapsible-entry-renderer';
+  const guideFilters = ['hideExplore', 'hideMore', 'hideReportHistory'];
   const playerVisibilityAttributes = ['hidden', 'aria-hidden', 'class', 'style'];
   const redirectKey = 'stf:home-redirect';
   const navigation = performance.getEntriesByType('navigation')[0];
@@ -39,26 +42,26 @@
   const highlightsObserver = new MutationObserver(() => {
     if (!highlightsFrame) highlightsFrame = requestAnimationFrame(markSubscriptionHighlights);
   });
-  let shelfFilters = [];
-  let shelfFrame = 0;
-  const markedShelves = new Set();
-  const pendingShelves = new Set();
-  const shelfObserver = new MutationObserver(mutations => {
-    const containers = shelfFilters.map(key => shelfContainers[key]).join(', ');
+  let activeFilters = [];
+  let containers = '';
+  let blockFrame = 0;
+  const markedBlocks = new Set();
+  const pendingBlocks = new Set();
+  const blockObserver = new MutationObserver(mutations => {
     for (const { target, addedNodes, removedNodes } of mutations) {
-      for (let shelf = target.closest?.(containers); shelf; shelf = shelf.parentElement?.closest(containers)) {
-        pendingShelves.add(shelf);
+      for (let block = target.closest?.(containers); block; block = block.parentElement?.closest(containers)) {
+        pendingBlocks.add(block);
       }
       for (const node of addedNodes) {
-        if (node.matches?.(containers)) pendingShelves.add(node);
-        for (const shelf of node.querySelectorAll?.(containers) ?? []) pendingShelves.add(shelf);
+        if (node.matches?.(containers)) pendingBlocks.add(node);
+        for (const block of node.querySelectorAll?.(containers) ?? []) pendingBlocks.add(block);
       }
       for (const node of removedNodes) {
-        if (markedShelves.has(node)) pendingShelves.add(node);
-        for (const shelf of node.querySelectorAll?.(`[${shelfAttribute}]`) ?? []) pendingShelves.add(shelf);
+        if (markedBlocks.has(node)) pendingBlocks.add(node);
+        for (const block of node.querySelectorAll?.(`[${hiddenAttribute}]`) ?? []) pendingBlocks.add(block);
       }
     }
-    if (pendingShelves.size && !shelfFrame) shelfFrame = requestAnimationFrame(updateShelves);
+    if (pendingBlocks.size && !blockFrame) blockFrame = requestAnimationFrame(updateBlocks);
   });
 
   function previousRedirect() {
@@ -103,7 +106,7 @@
     };
     applyFilters(redirect !== undefined);
     watchSubscriptionHighlights(page === 'subscriptions' && settings.enabled && settings.hideSubscriptionHighlights);
-    watchMixedShelves(filters, page);
+    watchMixedBlocks(filters, page);
     const destination = destinationFor(path, settings);
     if (destination && redirect !== undefined) {
       const referrer = document.referrer && new URL(document.referrer).hostname;
@@ -164,39 +167,64 @@
     markedHighlights = nextHighlights;
   }
 
-  function watchMixedShelves(filters, page) {
-    const next = Object.keys(shelfMatches)
+  function watchMixedBlocks(filters, page) {
+    const next = [...Object.keys(shelfMatches), ...guideFilters]
       .filter(key => filters.includes(key) && (key !== 'hideSearchShelves' || page === 'search'));
-    if (next.length === shelfFilters.length && next.every((key, index) => key === shelfFilters[index])) return;
-    shelfFilters = next;
-    shelfObserver.disconnect();
-    if (shelfFrame) cancelAnimationFrame(shelfFrame);
-    pendingShelves.clear();
-    for (const shelf of markedShelves) pendingShelves.add(shelf);
-    const selectors = shelfFilters.map(key => shelfContainers[key]).join(', ');
-    if (selectors) {
-      for (const shelf of document.querySelectorAll(selectors)) pendingShelves.add(shelf);
+    if (next.length === activeFilters.length && next.every((key, index) => key === activeFilters[index])) return;
+    activeFilters = next;
+    blockObserver.disconnect();
+    if (blockFrame) cancelAnimationFrame(blockFrame);
+    pendingBlocks.clear();
+    for (const block of markedBlocks) pendingBlocks.add(block);
+    const selectors = next.map(key => shelfContainers[key]).filter(Boolean);
+    if (next.some(key => guideFilters.includes(key))) selectors.push(guideEntries, guideGroups);
+    containers = selectors.join(', ');
+    if (containers) {
+      for (const block of document.querySelectorAll(containers)) pendingBlocks.add(block);
     }
-    updateShelves();
-    if (shelfFilters.length) {
-      shelfObserver.observe(document.documentElement, {
+    updateBlocks();
+    if (containers) {
+      blockObserver.observe(document.documentElement, {
         subtree: true, childList: true, attributes: true, attributeFilter: ['href', 'is-shorts'],
       });
     }
   }
 
-  function updateShelves() {
-    shelfFrame = 0;
-    for (const shelf of pendingShelves) {
-      const matching = shelf.isConnected ? shelfFilters.filter(key => shelf.matches(shelfMatches[key])).join(' ') : '';
+  function guideEntryFilter(entry) {
+    const href = entry.querySelector('a[href]')?.getAttribute('href') ?? entry.getAttribute('href');
+    return guideFilterFor(href);
+  }
+
+  function matchingFilters(block) {
+    if (block.matches(guideEntries)) {
+      const key = guideEntryFilter(block);
+      return activeFilters.includes(key) ? key : '';
+    }
+    if (block.matches(guideGroups)) {
+      const matches = new Set();
+      for (const entry of block.querySelectorAll(guideEntries)) {
+        if (entry.matches('#expander-item, #collapser-item, #header-entry:not([href]):not(:has(a[href]))')) continue;
+        const key = guideEntryFilter(entry);
+        if (!activeFilters.includes(key)) return '';
+        matches.add(key);
+      }
+      return [...matches].join(' ');
+    }
+    return activeFilters.filter(key => shelfMatches[key] && block.matches(shelfMatches[key])).join(' ');
+  }
+
+  function updateBlocks() {
+    blockFrame = 0;
+    for (const block of pendingBlocks) {
+      const matching = block.isConnected ? matchingFilters(block) : '';
       if (matching) {
-        markedShelves.add(shelf);
-        if (shelf.getAttribute(shelfAttribute) !== matching) shelf.setAttribute(shelfAttribute, matching);
-      } else if (markedShelves.delete(shelf)) {
-        shelf.removeAttribute(shelfAttribute);
+        markedBlocks.add(block);
+        if (block.getAttribute(hiddenAttribute) !== matching) block.setAttribute(hiddenAttribute, matching);
+      } else if (markedBlocks.delete(block)) {
+        block.removeAttribute(hiddenAttribute);
       }
     }
-    pendingShelves.clear();
+    pendingBlocks.clear();
   }
 
   function attachAutoplay() {

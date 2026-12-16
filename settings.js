@@ -20,6 +20,7 @@
     ]),
     navigationSection: Object.freeze([
       'hideHeader', 'hideNotifications', 'hideExplore', 'hideSubscriptions', 'hideMore',
+      'hideReportHistory', 'hideGuideFooter',
     ]),
   });
   const features = Object.freeze(Object.values(groups).flat());
