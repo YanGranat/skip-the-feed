@@ -1,0 +1,42 @@
+name: A filter stopped working
+description: Report a YouTube element that stays visible or disappears unexpectedly.
+body:
+  - type: input
+    id: filter
+    attributes:
+      label: Filter
+      description: Copy the setting name from the extension and say whether it is on or off.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: YouTube page
+      description: Name the page, such as Search, Subscriptions or a fullscreen video. A public link is optional.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: Include the steps to reproduce the issue and what you expected to see.
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: YouTube interface language
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Skip the Feed version
+      description: Find the version next to GitHub at the bottom of the popup.
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Reports are public. Crop or cover your account details, history and other private information.

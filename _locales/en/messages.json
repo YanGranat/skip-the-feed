@@ -114,7 +114,7 @@
     "message": "Hide comment avatars"
   },
   "hidePromos": {
-    "message": "Hide merchandise, tickets, and offers"
+    "message": "Hide merchandise, tickets and Premium offers"
   },
   "hideVideoInfo": {
     "message": "Hide the entire video details section"
@@ -145,6 +145,42 @@
   },
   "hideGuideFooter": {
     "message": "Hide links at the bottom of the sidebar"
+  },
+  "blockShortsNavigation": {
+    "message": "Block scrolling to the next Short"
+  },
+  "pauseSection": {
+    "message": "Pause and schedule"
+  },
+  "quarterHour": {
+    "message": "15 minutes"
+  },
+  "oneHour": {
+    "message": "1 hour"
+  },
+  "pauseSchedule": {
+    "message": "Pause on a schedule"
+  },
+  "pauseDays": {
+    "message": "Days to pause"
+  },
+  "pauseStart": {
+    "message": "From"
+  },
+  "pauseEnd": {
+    "message": "To"
+  },
+  "pausedUntil": {
+    "message": "Paused until {time}"
+  },
+  "resume": {
+    "message": "Resume"
+  },
+  "selectDay": {
+    "message": "Select at least one day."
+  },
+  "invalidTimes": {
+    "message": "Enter two different times in 24-hour format (HH:MM)."
   },
   "hideSubscriptions": {
     "message": "Hide subscription links in the sidebar"

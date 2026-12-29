@@ -114,7 +114,7 @@
     "message": "Приховати аватари в коментарях"
   },
   "hidePromos": {
-    "message": "Приховати товари, квитки й пропозиції"
+    "message": "Приховати товари, квитки й пропозиції Premium"
   },
   "hideVideoInfo": {
     "message": "Приховати весь блок відомостей про відео"
@@ -145,6 +145,42 @@
   },
   "hideGuideFooter": {
     "message": "Приховати посилання внизу бічного меню"
+  },
+  "blockShortsNavigation": {
+    "message": "Не гортати Shorts"
+  },
+  "pauseSection": {
+    "message": "Пауза й розклад"
+  },
+  "quarterHour": {
+    "message": "15 хвилин"
+  },
+  "oneHour": {
+    "message": "1 година"
+  },
+  "pauseSchedule": {
+    "message": "Пауза за розкладом"
+  },
+  "pauseDays": {
+    "message": "Дні паузи"
+  },
+  "pauseStart": {
+    "message": "З"
+  },
+  "pauseEnd": {
+    "message": "До"
+  },
+  "pausedUntil": {
+    "message": "Пауза до {time}"
+  },
+  "resume": {
+    "message": "Відновити"
+  },
+  "selectDay": {
+    "message": "Виберіть принаймні один день."
+  },
+  "invalidTimes": {
+    "message": "Укажіть різний час початку й завершення у форматі ГГ:ХХ."
   },
   "hideSubscriptions": {
     "message": "Приховати посилання на підписки в бічному меню"

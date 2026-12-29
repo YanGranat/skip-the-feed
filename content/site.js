@@ -23,7 +23,7 @@
   });
 
   const explorePaths = new Set([
-    '/feed/explore', '/feed/trending', '/feed/storefront', '/gaming', '/news', '/sports',
+    '/feed/explore', '/feed/trending', '/feed/charts', '/feed/storefront', '/gaming', '/news', '/sports',
     '/podcasts', '/learning', '/playables', '/channel_memberships', '/music', '/movies',
     '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ', '/channel/UC4R8DWoMoI7CAwX8_LjQHig',
   ]);
@@ -54,6 +54,7 @@
     if (path === subscriptions || path === `${subscriptions}/`) return 'subscriptions';
     if (path === '/watch' || path === '/live' || path.startsWith('/live/')) return 'watch';
     if (path === '/results') return 'search';
+    if (/^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)\/shorts\/?$/.test(path)) return 'channel-shorts';
     return 'other';
   }
 
@@ -86,8 +87,24 @@
     return subscriptionHighlightTitles.has(title.replace(/\s+/g, ' ').trim().toLowerCase());
   }
 
+  const suggestedSearchLabels = new Set([
+    'people also watched', 'people also search for',
+    'другие зрители также смотрят', 'другие пользователи также смотрели', 'также смотрят', 'также ищут',
+    'інші користувачі також дивилися', 'інші глядачі також дивляться', 'також дивляться', 'також шукають',
+    'andere haben auch gesehen', 'andere nutzer haben sich auch angesehen', 'andere suchten auch nach',
+    'otras personas también vieron', 'otros usuarios también han visto', 'otras personas también buscan',
+  ]);
+
+  function isSuggestedSearchShelf(block) {
+    if (!block.matches('ytd-search ytd-shelf-renderer')) return false;
+    const header = block.querySelector(':scope > #dismissible > .grid-subheader, :scope > .grid-subheader');
+    if (!header) return false;
+    return [...header.querySelectorAll('#title-container #title, #subtitle')].some(label =>
+      suggestedSearchLabels.has(label.textContent.replace(/\s+/g, ' ').trim().toLowerCase()));
+  }
+
   globalThis.stfSite = Object.freeze({
     subscriptions, autoplaySelector, shelfContainers, shelfMatches,
-    pageFor, destinationFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle, guideFilterFor,
+    pageFor, destinationFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle, isSuggestedSearchShelf, guideFilterFor,
   });
 })();

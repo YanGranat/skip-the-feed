@@ -2,10 +2,11 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "description": "__MSG_description__",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "minimum_chrome_version": "105",
   "default_locale": "en",
-  "permissions": ["storage"],
+  "permissions": ["storage", "alarms", "scripting"],
+  "host_permissions": ["https://www.youtube.com/*", "https://youtube.com/*"],
   "content_security_policy": {
     "extension_pages": "default-src 'self'; object-src 'none'"
   },
@@ -30,7 +31,7 @@
     {
       "matches": ["https://www.youtube.com/*", "https://youtube.com/*"],
       "css": ["content/filters.css"],
-      "js": ["settings.js", "content/site.js", "content/content.js"],
+      "js": ["settings.js", "content/site.js", "content/shorts.js", "content/premium.js", "content/player.js", "content/content.js"],
       "run_at": "document_start"
     }
   ]

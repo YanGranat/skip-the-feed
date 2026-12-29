@@ -114,7 +114,7 @@
     "message": "Скрыть аватары в комментариях"
   },
   "hidePromos": {
-    "message": "Скрыть товары, билеты и предложения"
+    "message": "Скрыть товары, билеты и предложения Premium"
   },
   "hideVideoInfo": {
     "message": "Скрыть весь блок сведений о видео"
@@ -145,6 +145,42 @@
   },
   "hideGuideFooter": {
     "message": "Скрыть ссылки внизу бокового меню"
+  },
+  "blockShortsNavigation": {
+    "message": "Не листать Shorts"
+  },
+  "pauseSection": {
+    "message": "Пауза и расписание"
+  },
+  "quarterHour": {
+    "message": "15 минут"
+  },
+  "oneHour": {
+    "message": "1 час"
+  },
+  "pauseSchedule": {
+    "message": "Пауза по расписанию"
+  },
+  "pauseDays": {
+    "message": "Дни паузы"
+  },
+  "pauseStart": {
+    "message": "С"
+  },
+  "pauseEnd": {
+    "message": "До"
+  },
+  "pausedUntil": {
+    "message": "Пауза до {time}"
+  },
+  "resume": {
+    "message": "Возобновить"
+  },
+  "selectDay": {
+    "message": "Выберите хотя бы один день."
+  },
+  "invalidTimes": {
+    "message": "Укажите разное время начала и конца в формате ЧЧ:ММ."
   },
   "hideSubscriptions": {
     "message": "Скрыть ссылки на подписки в боковом меню"

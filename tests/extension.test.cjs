@@ -7,14 +7,22 @@ const { runInNewContext } = require('node:vm');
 const root = join(__dirname, '..');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 for (const script of manifest.content_scripts[0].js.slice(0, -1)) require(join(root, script));
-const { defaults, features, groups, languages, normalize, languageFor, observe } = globalThis.stfSettings;
+const { defaults, features, groups, languages, normalize, languageFor, observe, pauseState } = globalThis.stfSettings;
+const contentModules = {
+  Event, AbortController,
+  stfSite: globalThis.stfSite,
+  stfShorts: { setBlocked() {} },
+  stfPremium: { setActive() {} },
+  stfPlayer: { setActive() {} },
+};
 const { destinationFor, pageFor, redirectAttempt, autoplayOn, isSubscriptionHighlightTitle, guideFilterFor } = globalThis.stfSite;
 
 test('the default view starts in subscriptions and keeps normal navigation available', () => {
   assert.equal(destinationFor('/', defaults), '/feed/subscriptions');
   assert.equal(defaults.hideSubscriptions, false);
   assert.equal(defaults.hideWatchSidebar, false);
-  assert.equal(defaults.disableAutoplay, false);
+  assert.equal(defaults.disableAutoplay, true);
+  assert.equal(normalize({ disableAutoplay: false }).disableAutoplay, false);
   assert.equal(destinationFor('/', { ...defaults, enabled: false }), null);
   assert.equal(destinationFor('/', { ...defaults, redirectHome: false }), null);
   for (const path of ['/feed/subscriptions', '/results', '/watch', '/shorts/a', '/@Example', '/live/a']) {
@@ -82,15 +90,15 @@ test('a sidebar group stays visible until every navigation item is hidden', () =
   let changed;
   const frames = [];
   runInNewContext(script, {
-    stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    ...contentModules,
+    stfSettings: { features, pauseState, observe: (_, listener) => { updateSettings = listener; } },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
       querySelectorAll: () => [group],
       addEventListener() {},
     },
-    window: { addEventListener() {} },
+    window: { dispatchEvent() {}, addEventListener() {} },
     location: { pathname: '/feed/history' },
     performance: { getEntriesByType: () => [] },
     sessionStorage: { getItem: () => null },
@@ -146,11 +154,11 @@ test('Home redirects only after its attempt can be recorded across navigation', 
     const destinations = [];
     const records = new Map();
     const sandbox = {
-      stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false }) },
+      ...contentModules,
+      stfSettings: { features, pauseState, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false }) },
       chrome: { storage: {} },
       document: { documentElement: { dataset }, referrer: '', addEventListener() {} },
-      window: { addEventListener() {} },
+      window: { dispatchEvent() {}, addEventListener() {} },
       performance: { getEntriesByType: () => [] },
       MutationObserver: class {},
       sessionStorage: {
@@ -238,6 +246,7 @@ test('the toolbar icon follows the saved switch on install, startup, and storage
   const sandbox = {
     chrome: {
       action: { setIcon: async ({ path }) => { icons.push(Object.values(path)); } },
+      alarms: { onAlarm: event('alarm'), clear: async () => {} },
       runtime: { getManifest: () => manifest, onInstalled: event('install'), onStartup: event('startup') },
       storage: {
         local: { get: async ({ enabled }) => ({ enabled: stored ?? enabled }) },
@@ -293,8 +302,8 @@ test('autoplay retries after an off/on transition within the same frame', () => 
       click() { clicks++; },
     };
     runInNewContext(script, {
-      stfSite: globalThis.stfSite,
-      stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false, disableAutoplay: true }) },
+      ...contentModules,
+      stfSettings: { features, pauseState, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false }) },
       chrome: { storage: {} },
       document: {
         documentElement: { dataset: {} },
@@ -302,7 +311,7 @@ test('autoplay retries after an off/on transition within the same frame', () => 
         getElementById: () => player,
         querySelectorAll: () => [button],
       },
-      window: { addEventListener() {} },
+      window: { dispatchEvent() {}, addEventListener() {} },
       location: { pathname: '/watch' },
       performance: { getEntriesByType: () => [] },
       sessionStorage: { getItem: () => null },
@@ -347,8 +356,8 @@ test('autoplay turns off when a previously hidden player becomes visible', () =>
   const player = { contains: element => element === button };
   let observer;
   runInNewContext(script, {
-    stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false, disableAutoplay: true }) },
+    ...contentModules,
+    stfSettings: { features, pauseState, observe: (_, listener) => listener({ ...defaults, hideShorts: false, hideExplore: false }) },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
@@ -356,7 +365,7 @@ test('autoplay turns off when a previously hidden player becomes visible', () =>
       getElementById: () => player,
       querySelectorAll: () => [button],
     },
-    window: { addEventListener() {} },
+    window: { dispatchEvent() {}, addEventListener() {} },
     location: { pathname: '/watch' },
     performance: { getEntriesByType: () => [] },
     sessionStorage: { getItem: () => null },
@@ -418,15 +427,15 @@ test('a recommendation shelf only hides its section while it is the sole content
   const observers = [];
   let updateSettings;
   runInNewContext(script, {
-    stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    ...contentModules,
+    stfSettings: { features, pauseState, observe: (_, listener) => { updateSettings = listener; } },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
       addEventListener() {},
       querySelectorAll: () => [shelf],
     },
-    window: { addEventListener() {} },
+    window: { dispatchEvent() {}, addEventListener() {} },
     location: { pathname: '/feed/subscriptions' },
     performance: { getEntriesByType: () => [] },
     sessionStorage: { getItem: () => null },
@@ -482,15 +491,15 @@ test('mixed recommendation shelves are reevaluated when their video links change
   const observers = [];
   let updateSettings;
   runInNewContext(script, {
-    stfSite: globalThis.stfSite,
-    stfSettings: { features, observe: (_, listener) => { updateSettings = listener; } },
+    ...contentModules,
+    stfSettings: { features, pauseState, observe: (_, listener) => { updateSettings = listener; } },
     chrome: { storage: {} },
     document: {
       documentElement: { dataset: {} },
       querySelectorAll: () => [shelf],
       addEventListener: (event, listener) => listeners.set(event, listener),
     },
-    window: { addEventListener: (event, listener) => listeners.set(event, listener) },
+    window: { dispatchEvent() {}, addEventListener: (event, listener) => listeners.set(event, listener) },
     location,
     performance: { getEntriesByType: () => [] },
     sessionStorage: { getItem: () => null },
@@ -529,7 +538,8 @@ test('all translations cover the same controls and manifest fields', () => {
   assert.equal(new Set(features).size, features.length);
   const expected = new Set(['name', 'description', 'extensionState', 'turnOn', 'turnOff', 'filterSections',
     'language', 'theme', 'automatic', 'automaticShort', 'light', 'dark', 'readError', 'saveError', 'localeError', ...features,
-    ...Object.keys(groups)]);
+    'pauseSection', 'quarterHour', 'oneHour', 'pauseSchedule', 'pauseDays', 'pauseStart', 'pauseEnd',
+    'pausedUntil', 'resume', 'selectDay', 'invalidTimes', ...Object.keys(groups)]);
   for (const locale of languages) {
     const messages = JSON.parse(readFileSync(join(root, '_locales', locale, 'messages.json'), 'utf8'));
     assert.deepEqual(new Set(Object.keys(messages)), expected, locale);

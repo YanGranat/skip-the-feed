@@ -8,7 +8,7 @@
     ]),
     recommendationsSection: Object.freeze([
       'hideSubscriptionHighlights', 'hideRelated', 'hideEndFeed', 'hideEndCards',
-      'hideShorts', 'hideMixes', 'hideSearchShelves',
+      'hideShorts', 'blockShortsNavigation', 'hideMixes', 'hideSearchShelves',
     ]),
     playerSection: Object.freeze([
       'disableAutoplay', 'hideInfoCards', 'hideWatchSidebar', 'hideLiveChat',
@@ -26,18 +26,37 @@
   const features = Object.freeze(Object.values(groups).flat());
   const initialFilters = new Set([
     'redirectHome', 'hideHome', 'hideShorts', 'hideRelated', 'hideEndFeed', 'hideEndCards',
-    'hideSearchShelves', 'hideExplore', 'hideMixes', 'hideSubscriptionHighlights',
+    'hideSearchShelves', 'hideExplore', 'hideMixes', 'hideSubscriptionHighlights', 'disableAutoplay',
   ]);
-  const defaults = Object.freeze({
+  const timingDefaults = Object.freeze({
     enabled: true,
+    pauseUntil: 0,
+    skipUntil: 0,
+    schedule: Object.freeze({ enabled: false, days: 127, start: '12:00', end: '13:00' }),
+  });
+  const defaults = Object.freeze({
+    ...timingDefaults,
     language: 'auto',
     theme: 'auto',
     ...Object.fromEntries(features.map(key => [key, initialFilters.has(key)])),
   });
 
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+  function validSchedule(value) {
+    return typeof value?.enabled === 'boolean'
+      && Number.isInteger(value.days) && value.days > 0 && value.days <= 127
+      && typeof value.start === 'string' && timePattern.test(value.start)
+      && typeof value.end === 'string' && timePattern.test(value.end) && value.start !== value.end;
+  }
+
   function normalize(value = {}, settingDefaults = defaults) {
     return Object.fromEntries(Object.entries(settingDefaults).map(([key, fallback]) => {
       const current = value[key];
+      if (key === 'schedule') return [key, validSchedule(current) ? current : fallback];
+      if (key === 'pauseUntil' || key === 'skipUntil') {
+        return [key, Number.isSafeInteger(current) && current > 0 && current <= 8640000000000000 ? current : fallback];
+      }
       if (key === 'language') return [key, languages.includes(current) ? current : fallback];
       if (key === 'theme') return [key, ['light', 'dark'].includes(current) ? current : fallback];
       return [key, typeof current === 'boolean' ? current : fallback];
@@ -50,10 +69,55 @@
     return languages.includes(base) ? base : 'en';
   }
 
+  function pauseState({ enabled, pauseUntil, skipUntil, schedule }, now = Date.now()) {
+    if (!enabled) return { active: false, until: 0, nextChange: 0, scheduledUntil: 0 };
+    let until = pauseUntil > now ? pauseUntil : 0;
+    let scheduledUntil = 0;
+    let nextChange = 0;
+    if (schedule.enabled) {
+      const today = new Date(now);
+      const mondayIndex = (today.getDay() + 6) % 7;
+      const at = (offset, time) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset,
+        Number(time.slice(0, 2)), Number(time.slice(3))).getTime();
+      const overnight = schedule.end < schedule.start;
+      // Yesterday can own the active interval. Build local dates across clock changes.
+      for (let offset = -1; offset <= 7; offset++) {
+        const weekday = (mondayIndex + offset + 7) % 7;
+        if (!(schedule.days & (1 << weekday))) continue;
+        const start = at(offset, schedule.start);
+        const end = at(overnight ? offset + 1 : offset, schedule.end);
+        if (end <= now || end <= start || end <= skipUntil) continue;
+        if (start <= now) scheduledUntil = end;
+        if (start <= Math.max(now, until)) {
+          until = Math.max(until, end);
+        } else {
+          nextChange = start;
+          break;
+        }
+      }
+    }
+    return { active: !until, until, nextChange: until || nextChange, scheduledUntil };
+  }
+
   function observe(storage, onSettings, onError = console.error, settingDefaults = defaults) {
     const keys = Object.keys(settingDefaults);
     let values;
     const pending = {};
+    let timer;
+    let lastChange = 0;
+
+    function refresh(changedKeys) {
+      if (!values) return;
+      if (timer) clearTimeout(timer);
+      const next = normalize(values, settingDefaults);
+      const { nextChange } = pauseState(next);
+      if (nextChange) {
+        const delay = Math.min(60000, Math.max(0, nextChange - Date.now()));
+        timer = setTimeout(() => refresh(), delay);
+      }
+      if (changedKeys || nextChange !== lastChange) onSettings(next, changedKeys ?? []);
+      lastChange = nextChange;
+    }
 
     function changed(changes, area) {
       if (area !== 'local') return;
@@ -61,15 +125,34 @@
         .map(key => [key, changes[key].newValue]));
       if (!Object.keys(updates).length) return;
       Object.assign(values ?? pending, updates);
-      if (values) onSettings(normalize(values, settingDefaults), Object.keys(updates));
+      if (values) refresh(Object.keys(updates));
     }
 
+    const wake = () => refresh();
+    let stopped = false;
     storage.onChanged.addListener(changed);
+    globalThis.addEventListener?.('pageshow', wake);
+    globalThis.document?.addEventListener('visibilitychange', wake);
     storage.local.get(keys).then(stored => {
+      if (stopped) return;
       values = { ...stored, ...pending };
-      onSettings(normalize(values, settingDefaults), Object.keys(pending));
+      refresh(Object.keys(pending));
     }).catch(onError);
+    return () => {
+      stopped = true;
+      values = undefined;
+      clearTimeout(timer);
+      globalThis.removeEventListener?.('pageshow', wake);
+      globalThis.document?.removeEventListener('visibilitychange', wake);
+      try {
+        storage.onChanged.removeListener(changed);
+      } catch {
+        // Chrome has already removed the previous extension context.
+      }
+    };
   }
 
-  globalThis.stfSettings = Object.freeze({ defaults, features, groups, languages, normalize, languageFor, observe });
+  globalThis.stfSettings = Object.freeze({
+    defaults, timingDefaults, features, groups, languages, normalize, languageFor, observe, pauseState, validSchedule,
+  });
 })();

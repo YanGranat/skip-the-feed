@@ -1,9 +1,11 @@
 (() => {
   'use strict';
 
-  const { features, observe } = globalThis.stfSettings;
-  const { autoplaySelector, pageFor, destinationFor, redirectAttempt, autoplayOn,
-    isSubscriptionHighlightTitle, shelfContainers, shelfMatches, guideFilterFor } = globalThis.stfSite;
+  if (globalThis.stfRunning) return;
+  const { stfShorts, stfPremium, stfPlayer } = globalThis;
+  const { features, observe, pauseState } = globalThis.stfSettings;
+  const { subscriptions, autoplaySelector, pageFor, destinationFor, redirectAttempt, autoplayOn,
+    isSubscriptionHighlightTitle, isSuggestedSearchShelf, shelfContainers, shelfMatches, guideFilterFor } = globalThis.stfSite;
   const subscriptionBrowse = ':is(ytd-browse, ytd-two-column-browse-results-renderer)[page-subtype="subscriptions"]';
   const shelfSelector = ':is(ytd-rich-shelf-renderer, ytd-shelf-renderer, ytd-reel-shelf-renderer)';
   const shelfTitleSelector = '#title, #title-text, #grid-title, h2, h3, [role="heading"], yt-formatted-string[title]';
@@ -49,7 +51,8 @@
   const pendingBlocks = new Set();
   const blockObserver = new MutationObserver(mutations => {
     for (const { target, addedNodes, removedNodes } of mutations) {
-      for (let block = target.closest?.(containers); block; block = block.parentElement?.closest(containers)) {
+      const changed = target.nodeType === 3 ? target.parentElement : target;
+      for (let block = changed?.closest?.(containers); block; block = block.parentElement?.closest(containers)) {
         pendingBlocks.add(block);
       }
       for (const node of addedNodes) {
@@ -95,7 +98,11 @@
     if (!settings || !root) return;
     const path = location.pathname;
     const page = pageFor(path);
+    // A channel's Shorts tab is a direct destination, including in tabs
+    // that still have styles from a previous extension version.
     const filters = settings.enabled ? features.filter(key => settings[key]) : [];
+    const shorts = filters.indexOf('hideShorts');
+    if (page === 'channel-shorts' && shorts !== -1) filters[shorts] = 'hideShortsMenu';
     root.dataset.stfPage = page;
     const redirect = previousRedirect();
     if (redirect && (!settings.enabled || !settings.redirectHome || (page !== 'home' && page !== 'subscriptions'))) {
@@ -105,6 +112,9 @@
       root.dataset.stfFilters = (canRedirect ? filters : filters.filter(key => key !== 'redirectHome')).join(' ');
     };
     applyFilters(redirect !== undefined);
+    stfShorts.setBlocked(filters.includes('blockShortsNavigation'));
+    stfPremium.setActive(filters.includes('hidePromos'));
+    stfPlayer.setActive(filters);
     watchSubscriptionHighlights(page === 'subscriptions' && settings.enabled && settings.hideSubscriptionHighlights);
     watchMixedBlocks(filters, page);
     const destination = destinationFor(path, settings);
@@ -185,7 +195,8 @@
     updateBlocks();
     if (containers) {
       blockObserver.observe(document.documentElement, {
-        subtree: true, childList: true, attributes: true, attributeFilter: ['href', 'is-shorts'],
+        subtree: true, childList: true, characterData: next.includes('hideSearchShelves'),
+        attributes: true, attributeFilter: ['href', 'is-shorts'],
       });
     }
   }
@@ -210,6 +221,7 @@
       }
       return [...matches].join(' ');
     }
+    if (activeFilters.includes('hideSearchShelves') && isSuggestedSearchShelf(block)) return 'hideSearchShelves';
     return activeFilters.filter(key => shelfMatches[key] && block.matches(shelfMatches[key])).join(' ');
   }
 
@@ -271,23 +283,58 @@
     });
   }
 
-  observe(chrome.storage, next => {
-    settings = next;
-    syncPage();
-  });
-  for (const event of ['yt-navigate-start', 'yt-navigate-finish', 'yt-page-data-updated']) {
-    document.addEventListener(event, syncPage, true);
-  }
-  document.addEventListener('click', event => {
-    if (!event.isTrusted || event.button !== 0 || !settings?.enabled || !settings.redirectHome) return;
+  function openSubscriptions(event) {
+    if (!event.isTrusted || event.defaultPrevented || event.button !== 0 || !settings) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest?.('a[href]');
-    if (link && (!link.target || link.target === '_self') && link.origin === location.origin
-      && link.pathname === '/' && previousRedirect()) {
-      clearRedirect();
+    if (!link || (link.target && link.target !== '_self') || link.origin !== location.origin || link.pathname !== '/') return;
+    if (!settings.enabled || !settings.redirectHome) {
+      // Let the browser follow Home without invoking a legacy in-page redirect.
+      if (legacyRedirect) event.stopImmediatePropagation();
+      return;
     }
-  }, true);
-  document.addEventListener('DOMContentLoaded', syncPage, { once: true });
-  window.addEventListener('popstate', syncPage);
-  window.addEventListener('pageshow', syncPage);
+    if (!link.matches('ytd-masthead a#logo, ytd-topbar-logo-renderer a')) {
+      clearRedirect();
+      return;
+    }
+    if (previousRedirect() === undefined || !rememberRedirect(redirectAttempt(Date.now(), null, false))) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const entry = document.querySelector(`:is(${guideEntries}) a[href="${subscriptions}"]`);
+    if (entry) entry.click();
+    else location.assign(subscriptions);
+  }
+
+  // An update creates a new isolated world, but the old DOM listeners can survive.
+  const ready = 'stf:ready';
+  window.dispatchEvent(new Event(ready));
+  const legacyRedirect = document.documentElement?.dataset.stfFilters?.split(' ').includes('redirectHome');
+  const controller = new AbortController();
+  const { signal } = controller;
+  const stopObserving = observe(chrome.storage, next => {
+    settings = { ...next, enabled: pauseState(next).active };
+    syncPage();
+  });
+  window.addEventListener(ready, () => {
+    if (chrome.runtime?.id) return;
+    controller.abort();
+    stopObserving();
+    settings = undefined;
+    autoplayObserver.disconnect();
+    if (frame) cancelAnimationFrame(frame);
+    watchSubscriptionHighlights(false);
+    watchMixedBlocks([], '');
+    stfShorts.setBlocked(false);
+    stfPremium.setActive(false);
+    stfPlayer.setActive([]);
+    delete document.documentElement.dataset.stfFilters;
+  }, { signal });
+  for (const event of ['yt-navigate-start', 'yt-navigate-finish', 'yt-page-data-updated']) {
+    document.addEventListener(event, syncPage, { capture: true, signal });
+  }
+  window.addEventListener('click', openSubscriptions, { capture: true, signal });
+  document.addEventListener('DOMContentLoaded', syncPage, { once: true, signal });
+  window.addEventListener('popstate', syncPage, { signal });
+  window.addEventListener('pageshow', syncPage, { signal });
+  globalThis.stfRunning = true;
 })();

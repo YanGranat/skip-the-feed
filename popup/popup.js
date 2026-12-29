@@ -1,15 +1,17 @@
 (() => {
   'use strict';
 
-  const { defaults, groups, languageFor, observe } = globalThis.stfSettings;
+  const { defaults, groups, languageFor, observe, pauseState, validSchedule } = globalThis.stfSettings;
   const popupDefaults = {
     ...defaults,
+    'section:pauseSection': false,
     ...Object.fromEntries(Object.keys(groups).map(group => [
       `section:${group}`, group === 'homeSection' || group === 'recommendationsSection',
     ])),
   };
   if (!chrome.extension.getViews({ type: 'popup' }).includes(window)) {
     document.documentElement.dataset.view = 'tab';
+    document.getElementById('filters').tabIndex = 0;
   }
   document.getElementById('version').textContent = `v${chrome.runtime.getManifest().version}`;
   const app = document.querySelector('#app');
@@ -20,6 +22,17 @@
   const masterOptions = [...document.querySelectorAll('.master button')];
   const inputs = new Map();
   const sections = new Map();
+  const pauseSection = document.getElementById('pause');
+  const pauseBanner = document.getElementById('paused');
+  const pauseStatus = document.getElementById('pause-status');
+  const scheduleToggle = document.getElementById('schedule');
+  const scheduleOptions = document.getElementById('schedule-options');
+  const scheduleSummary = document.getElementById('schedule-summary');
+  const scheduleError = document.getElementById('schedule-error');
+  const weekdays = document.getElementById('weekdays');
+  const times = [...scheduleOptions.querySelectorAll('input')];
+  const durations = [...pauseSection.querySelectorAll('button[data-minutes]')];
+  let invalidSchedule = '';
   const preferences = new Map(['language', 'theme'].map(key => [
     key, globalThis.stfMountSelect(document.getElementById(key), value => save(key, value)),
   ]));
@@ -68,6 +81,13 @@
       const label = t(element.dataset.copyLabel);
       element.setAttribute('aria-label', element.matches('.master button') ? `${element.textContent} — ${label}` : label);
     }
+    const shortDay = new Intl.DateTimeFormat(displayedLocale, { weekday: 'short' });
+    const fullDay = new Intl.DateTimeFormat(displayedLocale, { weekday: 'long' });
+    for (const [index, button] of [...weekdays.children].entries()) {
+      const date = new Date(2024, 0, 1 + index);
+      button.textContent = shortDay.format(date).replace(/\.$/, '');
+      button.setAttribute('aria-label', fullDay.format(date));
+    }
   }
 
   function renderStatus() {
@@ -84,20 +104,52 @@
       if (section.open !== open) section.open = open;
     }
     if (!settings || !localeReady) return;
-    const active = valueFor('enabled');
+    const timing = currentTiming();
+    const { active, until } = pauseState(timing);
+    renderPause(timing, until);
     brandMark.src = active ? '../assets/mark.svg' : '../assets/mark-off.svg';
     for (const option of masterOptions) {
-      option.setAttribute('aria-pressed', String(option.dataset.enabled === String(active)));
+      option.setAttribute('aria-pressed', String(!until && option.dataset.enabled === String(active)));
       option.disabled = false;
     }
     for (const [key, input] of inputs) {
       input.checked = valueFor(key);
-      input.disabled = !active || coveredByParent(key);
+      input.disabled = !timing.enabled || coveredByParent(key);
     }
     preferences.get('language')(valueFor('language'), automaticLanguage.toUpperCase());
     preferences.get('theme')(valueFor('theme'), t('automaticShort'));
     renderTheme();
     app.setAttribute('aria-busy', 'false');
+  }
+
+  function currentTiming() {
+    return {
+      enabled: valueFor('enabled'), schedule: valueFor('schedule'),
+      pauseUntil: valueFor('pauseUntil'), skipUntil: valueFor('skipUntil'),
+    };
+  }
+
+  function renderPause({ enabled, schedule }, until) {
+    pauseBanner.hidden = !until;
+    if (until) {
+      const time = new Intl.DateTimeFormat(displayedLocale, {
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).format(until);
+      const statusText = t('pausedUntil').replace('{time}', time);
+      if (pauseStatus.textContent !== statusText) pauseStatus.textContent = statusText;
+    }
+    for (const button of durations) button.disabled = !enabled;
+    scheduleToggle.checked = schedule.enabled;
+    scheduleOptions.hidden = !schedule.enabled;
+    scheduleSummary.textContent = schedule.enabled ? `${schedule.start}–${schedule.end}` : '';
+    for (const [index, button] of [...weekdays.children].entries()) {
+      button.setAttribute('aria-pressed', String(Boolean(schedule.days & (1 << index))));
+    }
+    for (const input of times) {
+      if (invalidSchedule !== 'invalidTimes' && document.activeElement !== input) input.value = schedule[input.id];
+    }
+    scheduleError.hidden = !invalidSchedule;
+    scheduleError.textContent = invalidSchedule ? t(invalidSchedule) : '';
   }
 
   function coveredByParent(key) {
@@ -126,53 +178,158 @@
     return label;
   }
 
+  function bindSection(section, summary, group) {
+    const key = `section:${group}`;
+    sections.set(key, section);
+    summary.addEventListener('click', event => {
+      event.preventDefault();
+      save(key, !section.open);
+      if (section === pauseSection && section.open) revealPause();
+    });
+    summary.append(chevron.content.cloneNode(true));
+  }
+
+  function revealPause() {
+    requestAnimationFrame(() => pauseSection.scrollIntoView({ block: 'end' }));
+  }
+
   function renderSections() {
     for (const [group, keys] of Object.entries(groups)) {
       const section = document.createElement('details');
       section.className = 'filter-section';
-      const key = `section:${group}`;
-      sections.set(key, section);
       const summary = document.createElement('summary');
-      summary.addEventListener('click', event => {
-        event.preventDefault();
-        save(key, !section.open);
-      });
       const title = document.createElement('span');
       title.dataset.copy = group;
-      summary.append(title, chevron.content.cloneNode(true));
+      summary.append(title);
+      bindSection(section, summary, group);
       const body = document.createElement('div');
       body.className = 'section-body';
       body.append(...keys.map(settingRow));
       section.append(summary, body);
       rows.append(section);
     }
+    bindSection(pauseSection, pauseSection.querySelector('summary'), 'pauseSection');
   }
 
   function save(key, value) {
-    message = '';
-    const write = { value, observed: false };
-    pending.set(key, write);
-    renderValues();
-    chrome.storage.local.set({ [key]: value }).then(() => {
-      if (pending.get(key) !== write) return;
-      pending.delete(key);
-      if (!write.observed) settings = { ...settings, [key]: value };
-      updateLocale();
-      renderValues();
-    }).catch(() => {
-      if (pending.get(key) !== write) return;
-      pending.delete(key);
-      message = 'saveError';
-      updateLocale();
-      renderValues();
-    });
+    saveChanges({ [key]: value });
   }
 
+  function saveChanges(changes) {
+    message = '';
+    const writes = Object.entries(changes).map(([key, value]) => {
+      const write = { key, value, observed: false };
+      pending.set(key, write);
+      return write;
+    });
+    renderValues();
+    chrome.storage.local.set(changes).then(() => finish(true), () => finish(false));
+
+    function finish(success) {
+      for (const write of writes) {
+        if (pending.get(write.key) !== write) continue;
+        pending.delete(write.key);
+        if (!success) message = 'saveError';
+        else if (!write.observed) settings[write.key] = write.value;
+      }
+      updateLocale();
+      renderValues();
+    }
+  }
+
+  function resume() {
+    const { scheduledUntil } = pauseState({ ...currentTiming(), enabled: true, skipUntil: 0 });
+    saveChanges({ enabled: true, pauseUntil: 0, skipUntil: scheduledUntil });
+  }
+
+  document.getElementById('resume').addEventListener('click', () => {
+    resume();
+    masterOptions.find(option => option.dataset.enabled === 'true').focus({ preventScroll: true });
+  });
+  for (const button of durations) {
+    button.addEventListener('click', () => {
+      save('pauseUntil', Date.now() + Number(button.dataset.minutes) * 60000);
+      revealPause();
+    });
+  }
   for (const option of masterOptions) {
     const enabled = option.dataset.enabled === 'true';
     option.addEventListener('click', () => {
-      if (enabled !== valueFor('enabled')) save('enabled', enabled);
+      if (option.getAttribute('aria-pressed') === 'true') return;
+      if (enabled) resume();
+      else saveChanges({ enabled: false, pauseUntil: 0, skipUntil: 0 });
     });
+  }
+
+  function saveSchedule(schedule) {
+    invalidSchedule = '';
+    for (const input of times) input.removeAttribute('aria-invalid');
+    saveChanges({ schedule, skipUntil: 0 });
+  }
+
+  scheduleToggle.addEventListener('change', () => {
+    saveSchedule({ ...valueFor('schedule'), enabled: scheduleToggle.checked });
+    if (scheduleToggle.checked) revealPause();
+  });
+
+  for (let index = 0; index < 7; index++) {
+    const day = document.createElement('button');
+    day.type = 'button';
+    day.addEventListener('click', () => {
+      if (invalidSchedule === 'invalidTimes') {
+        times.find(input => input.getAttribute('aria-invalid') === 'true')?.focus();
+        return;
+      }
+      const schedule = valueFor('schedule');
+      const days = schedule.days ^ (1 << index);
+      if (days) saveSchedule({ ...schedule, days });
+      else {
+        invalidSchedule = 'selectDay';
+        renderValues();
+        revealPause();
+      }
+    });
+    weekdays.append(day);
+  }
+
+  for (const input of times) {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => {
+      if (/^\d{4}$/.test(input.value)) input.value = input.value.slice(0, 2) + ':' + input.value.slice(2);
+      if (input.value.length === 5 || /^\d:\d\d$/.test(input.value)) commitTimes();
+    });
+    input.addEventListener('change', commitTimes);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') input.blur();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        input.blur();
+        invalidSchedule = '';
+        for (const field of times) field.removeAttribute('aria-invalid');
+        renderValues();
+      }
+    });
+  }
+
+  function commitTimes() {
+    const schedule = { ...valueFor('schedule') };
+    for (const input of times) {
+      if (/^\d{3}$/.test(input.value)) input.value = input.value[0] + ':' + input.value.slice(1);
+      input.value = input.value.replace(/^(\d):/, '0$1:');
+      schedule[input.id] = input.value;
+    }
+    if (!validSchedule(schedule)) {
+      invalidSchedule = 'invalidTimes';
+      for (const input of times) {
+        const invalid = schedule.start === schedule.end || !input.validity.valid || !input.value;
+        input.setAttribute('aria-invalid', String(invalid));
+      }
+      renderValues();
+      revealPause();
+      return;
+    }
+    const previous = valueFor('schedule');
+    if (invalidSchedule || schedule.start !== previous.start || schedule.end !== previous.end) saveSchedule(schedule);
   }
   systemTheme.addEventListener('change', renderTheme);
   renderTheme();
@@ -212,7 +369,8 @@
     settings = next;
     for (const key of changedKeys) {
       const write = pending.get(key);
-      if (write && write.value === next[key]) write.observed = true;
+      if (write && (write.value === next[key] || (key === 'schedule'
+        && JSON.stringify(write.value) === JSON.stringify(next[key])))) write.observed = true;
     }
     updateLocale();
     renderValues();

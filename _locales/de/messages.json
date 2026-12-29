@@ -114,7 +114,7 @@
     "message": "Profilbilder in Kommentaren ausblenden"
   },
   "hidePromos": {
-    "message": "Merchandising, Tickets und Angebote ausblenden"
+    "message": "Merch, Tickets und Premium-Angebote ausblenden"
   },
   "hideVideoInfo": {
     "message": "Gesamten Bereich mit Videodetails ausblenden"
@@ -145,6 +145,42 @@
   },
   "hideGuideFooter": {
     "message": "Links unten in der Seitenleiste ausblenden"
+  },
+  "blockShortsNavigation": {
+    "message": "Weiterblättern in Shorts sperren"
+  },
+  "pauseSection": {
+    "message": "Pause und Zeitplan"
+  },
+  "quarterHour": {
+    "message": "15 Minuten"
+  },
+  "oneHour": {
+    "message": "1 Stunde"
+  },
+  "pauseSchedule": {
+    "message": "Nach Zeitplan pausieren"
+  },
+  "pauseDays": {
+    "message": "Pausentage"
+  },
+  "pauseStart": {
+    "message": "Von"
+  },
+  "pauseEnd": {
+    "message": "Bis"
+  },
+  "pausedUntil": {
+    "message": "Pausiert bis {time} Uhr"
+  },
+  "resume": {
+    "message": "Fortsetzen"
+  },
+  "selectDay": {
+    "message": "Wähle mindestens einen Tag aus."
+  },
+  "invalidTimes": {
+    "message": "Gib zwei unterschiedliche Uhrzeiten im Format HH:MM ein."
   },
   "hideSubscriptions": {
     "message": "Abo-Links in der Seitenleiste ausblenden"

@@ -114,7 +114,7 @@
     "message": "Ocultar los avatares de los comentarios"
   },
   "hidePromos": {
-    "message": "Ocultar productos, entradas y ofertas"
+    "message": "Ocultar productos, entradas y ofertas de Premium"
   },
   "hideVideoInfo": {
     "message": "Ocultar toda la sección de detalles del vídeo"
@@ -145,6 +145,42 @@
   },
   "hideGuideFooter": {
     "message": "Ocultar los enlaces al pie de la barra lateral"
+  },
+  "blockShortsNavigation": {
+    "message": "Bloquear el desplazamiento entre Shorts"
+  },
+  "pauseSection": {
+    "message": "Pausa y horario"
+  },
+  "quarterHour": {
+    "message": "15 minutos"
+  },
+  "oneHour": {
+    "message": "1 hora"
+  },
+  "pauseSchedule": {
+    "message": "Pausar según el horario"
+  },
+  "pauseDays": {
+    "message": "Días de pausa"
+  },
+  "pauseStart": {
+    "message": "Desde"
+  },
+  "pauseEnd": {
+    "message": "Hasta"
+  },
+  "pausedUntil": {
+    "message": "En pausa hasta las {time}"
+  },
+  "resume": {
+    "message": "Reanudar"
+  },
+  "selectDay": {
+    "message": "Selecciona al menos un día."
+  },
+  "invalidTimes": {
+    "message": "Indica dos horas distintas en formato de 24 horas (HH:MM)."
   },
   "hideSubscriptions": {
     "message": "Ocultar los enlaces a suscripciones de la barra lateral"

@@ -47,10 +47,45 @@
         <button type="button" data-enabled="false" data-copy-label="turnOff" aria-pressed="false" disabled>OFF</button>
         <button type="button" data-enabled="true" data-copy-label="turnOn" aria-pressed="false" disabled>ON</button>
       </div>
+      <div id="paused" hidden>
+        <span role="status" id="pause-status"></span>
+        <button type="button" id="resume" data-copy="resume"></button>
+      </div>
     </header>
     <div role="status"><p id="status" hidden></p></div>
-    <section id="filters" data-copy-label="filterSections" tabindex="0">
+    <section id="filters" data-copy-label="filterSections">
       <div id="rows"></div>
+      <details class="filter-section" id="pause">
+        <summary>
+          <span data-copy="pauseSection"></span>
+          <span id="schedule-summary"></span>
+        </summary>
+        <div class="section-body">
+          <div class="durations">
+            <button type="button" data-minutes="15" data-copy="quarterHour"></button>
+            <button type="button" data-minutes="60" data-copy="oneHour"></button>
+          </div>
+          <label class="setting">
+            <span class="setting-copy" data-copy="pauseSchedule"></span>
+            <input type="checkbox" id="schedule" role="switch">
+            <span class="switch" aria-hidden="true"></span>
+          </label>
+          <div id="schedule-options" hidden>
+            <div id="weekdays" role="group" data-copy-label="pauseDays"></div>
+            <div class="times">
+              <label><span data-copy="pauseStart"></span>
+                <input id="start" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="00:00"
+                  aria-describedby="schedule-error" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">
+              </label>
+              <label><span data-copy="pauseEnd"></span>
+                <input id="end" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="00:00"
+                  aria-describedby="schedule-error" pattern="([01][0-9]|2[0-3]):[0-5][0-9]">
+              </label>
+            </div>
+            <p id="schedule-error" role="alert" hidden></p>
+          </div>
+        </div>
+      </details>
     </section>
     <footer class="popup-footer">
       <a class="repo-link" href="https://github.com/YanGranat/skip-the-feed" target="_blank" rel="noopener noreferrer">GitHub</a>

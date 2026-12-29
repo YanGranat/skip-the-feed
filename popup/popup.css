@@ -38,7 +38,7 @@
   --border: #343434;
   --input: #424242;
   --ring: #a5a5a5;
-  --switch-off: #646464;
+  --switch-off: #6f6f6f;
   --switch-on: #5aa16e;
   --master-active: #414141;
   --master-on: #284235;
@@ -70,6 +70,8 @@ html:not([data-view="tab"]) {
   scrollbar-width: thin;
   scroll-padding-block: 54px calc(var(--footer-link-height) + 2 * var(--footer-inset));
 }
+
+html:has(#paused:not([hidden])) { scroll-padding-block-start: 90px; }
 
 html:not([data-view="tab"]) .masthead {
   position: sticky;
@@ -140,6 +142,71 @@ html:not([data-view="tab"]) .popup-footer {
   background: var(--master-on);
   color: var(--master-on-text);
 }
+
+#paused {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline-start: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#resume, #pause button, .times input {
+  min-inline-size: 0;
+  min-block-size: 30px;
+  border: 1px solid var(--input);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+#resume, #pause button { cursor: pointer; }
+#resume:hover, .durations button:not(:disabled):hover { background: var(--muted); }
+#pause button:disabled { opacity: .55; cursor: default; }
+#pause { margin-block-start: 6px; scroll-margin-block-end: 8px; }
+#pause[open] #schedule-summary { display: none; }
+#pause .section-body { font-size: 13px; }
+#schedule-summary {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.durations, .times, #weekdays { display: grid; gap: 8px; }
+.durations, .times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.durations { padding-block: 10px; border-block-end: 1px solid var(--border); }
+#pause .setting { min-block-size: 36px; }
+#schedule-options { padding-block: 2px 12px; }
+#weekdays { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+#weekdays button { padding: 3px 0; font-size: 12px; color: var(--muted-foreground); }
+#weekdays button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--master-on);
+  color: var(--master-on-text);
+  font-weight: 600;
+}
+#pause #weekdays button:hover { border-color: var(--ring); }
+.times { padding-block-start: 10px; }
+.times label { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
+.times input {
+  flex: 1;
+  width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  background: var(--background);
+  user-select: text;
+}
+.times input:focus { outline: 2px solid var(--ring); outline-offset: 1px; }
+.times input[aria-invalid="true"] { border-color: var(--danger); }
+#schedule-error { margin: 8px 0 0; color: var(--danger); font-size: 12px; }
 
 #filters {
   min-block-size: 0;
