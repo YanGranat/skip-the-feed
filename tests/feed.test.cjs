@@ -27,6 +27,17 @@ test('Charts is part of Explore only on YouTube', () => {
   }
 });
 
+test('channel links are classified as subscriptions only in a subscriptions group', () => {
+  for (const path of ['/@Example', '/channel/UCexample', '/user/Example', '/c/Example']) {
+    assert.equal(guideFilterFor(path), undefined, path);
+    assert.equal(guideFilterFor(path, true), 'hideSubscriptions', path);
+  }
+  for (const path of ['/feed/history', 'https://example.org/@Example', '/feed/channels-other', '/@Example/videos']) {
+    assert.equal(guideFilterFor(path, true), undefined, path);
+  }
+  assert.equal(guideFilterFor('/feed/charts', true), 'hideExplore');
+});
+
 test('suggested video shelves require an exact search section heading', () => {
   const title = { textContent: 'Latest from Example' };
   const subtitle = { textContent: '' };
@@ -40,13 +51,17 @@ test('suggested video shelves require an exact search section heading', () => {
   subtitle.textContent = 'People also search for';
   assert.equal(isSuggestedSearchShelf(shelf), true);
   subtitle.textContent = '';
-  for (const heading of [' PEOPLE\u00a0also watched ', 'Другие зрители также смотрят',
+  for (const heading of ['Channels new to you', 'Новые каналы для вас', 'Нові канали для вас',
+    'De búsquedas relacionadas', ' PEOPLE\u00a0also watched ', 'Другие зрители также смотрят',
     'Інші користувачі також дивилися', 'Andere haben auch gesehen', 'Otras personas también vieron']) {
     title.textContent = heading;
     assert.equal(isSuggestedSearchShelf(shelf), true, heading);
   }
   assert.equal(isSuggestedSearchShelf({ ...shelf, matches: () => false }), false);
   assert.equal(isSuggestedSearchShelf({ ...shelf, querySelector: () => null }), false);
-  title.textContent = 'What people also watched';
-  assert.equal(isSuggestedSearchShelf(shelf), false);
+  for (const heading of ['What people also watched', 'Новые видео на канале Example',
+    'Найновіше в каналі "Example"', 'Neueste Videos von Example', 'Lo último de Example']) {
+    title.textContent = heading;
+    assert.equal(isSuggestedSearchShelf(shelf), false, heading);
+  }
 });

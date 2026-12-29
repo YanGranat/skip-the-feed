@@ -13,7 +13,7 @@
   const hiddenAttribute = 'data-stf-hidden-block';
   const guideEntries = 'ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer';
   const guideGroups = 'ytd-guide-section-renderer, ytd-guide-collapsible-section-entry-renderer, ytd-guide-collapsible-entry-renderer';
-  const guideFilters = ['hideExplore', 'hideMore', 'hideReportHistory'];
+  const guideFilters = ['hideExplore', 'hideMore', 'hideReportHistory', 'hideSubscriptions'];
   const playerVisibilityAttributes = ['hidden', 'aria-hidden', 'class', 'style'];
   const redirectKey = 'stf:home-redirect';
   const navigation = performance.getEntriesByType('navigation')[0];
@@ -109,7 +109,9 @@
       clearRedirect();
     }
     const applyFilters = canRedirect => {
-      root.dataset.stfFilters = (canRedirect ? filters : filters.filter(key => key !== 'redirectHome')).join(' ');
+      // Older styles hide every ancestor of a channel directory link, even mixed menus.
+      root.dataset.stfFilters = (canRedirect ? filters : filters.filter(key => key !== 'redirectHome'))
+        .map(key => key === 'hideSubscriptions' ? 'hideSubscriptionLinks' : key).join(' ');
     };
     applyFilters(redirect !== undefined);
     stfShorts.setBlocked(filters.includes('blockShortsNavigation'));
@@ -201,9 +203,9 @@
     }
   }
 
-  function guideEntryFilter(entry) {
+  function guideEntryFilter(entry, subscriptionGroup = false) {
     const href = entry.querySelector('a[href]')?.getAttribute('href') ?? entry.getAttribute('href');
-    return guideFilterFor(href);
+    return guideFilterFor(href, subscriptionGroup);
   }
 
   function matchingFilters(block) {
@@ -213,9 +215,12 @@
     }
     if (block.matches(guideGroups)) {
       const matches = new Set();
+      const subscriptionGroup = activeFilters.includes('hideSubscriptions')
+        && [...block.querySelectorAll('a[href*="/feed/channels"]')].some(link =>
+          link.closest(guideGroups) === block && guideFilterFor(link.getAttribute('href')) === 'hideSubscriptions');
       for (const entry of block.querySelectorAll(guideEntries)) {
         if (entry.matches('#expander-item, #collapser-item, #header-entry:not([href]):not(:has(a[href]))')) continue;
-        const key = guideEntryFilter(entry);
+        const key = guideEntryFilter(entry, subscriptionGroup);
         if (!activeFilters.includes(key)) return '';
         matches.add(key);
       }

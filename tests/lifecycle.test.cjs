@@ -22,7 +22,10 @@ test('install and update activate only eligible existing YouTube documents', asy
       storage: { local: { get: async () => ({}) }, onChanged: event('storage') },
       alarms: { clear() {}, onAlarm: event('alarm') },
       action: { setIcon() {} },
-      runtime: { getManifest: () => manifest, onInstalled: event('installed'), onStartup: event('startup') },
+      runtime: {
+        getManifest: () => manifest, onMessage: event('message'),
+        onInstalled: event('installed'), onStartup: event('startup'),
+      },
       tabs: {
         query({ url }) {
           calls.push([...url]);
@@ -82,6 +85,30 @@ test('stopping during startup prevents a late settings read from activating old 
   release({});
   await new Promise(setImmediate);
   assert.deepEqual(events, []);
+});
+
+test('a failed settings read recovers on the next change without losing concurrent values', async () => {
+  const events = [];
+  let emit, complete;
+  let reads = 0;
+  const stop = globalThis.stfSettings.observe({
+    local: {
+      get() {
+        if (++reads === 1) return Promise.reject(new Error('Unavailable'));
+        return new Promise(resolve => { complete = resolve; });
+      },
+    },
+    onChanged: { addListener(fn) { emit = fn; }, removeListener() {} },
+  }, state => events.push([state.enabled, state.hideShorts, state.hideComments]), error => events.push(error.message));
+  await new Promise(setImmediate);
+  assert.deepEqual(events, ['Unavailable']);
+  emit({ hideShorts: { newValue: false } }, 'local');
+  emit({ hideComments: { newValue: true } }, 'local');
+  assert.equal(reads, 2);
+  complete({ enabled: false, hideShorts: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(events, ['Unavailable', [false, false, true]]);
+  stop();
 });
 
 function tab(previousFilters) {

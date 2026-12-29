@@ -4,7 +4,7 @@
   const subscriptions = '/feed/subscriptions';
   const autoplaySelector = '#movie_player .ytp-autonav-toggle-button';
   const videoLinkSelector = `a:is(
-    [href="/watch"], [href^="/watch?"], [href="/live/"], [href^="/playlist?"],
+    [href="/watch"], [href^="/watch?"], [href^="/live/"], [href^="/playlist?"],
     [href="https://www.youtube.com/watch"], [href^="https://www.youtube.com/watch?"], [href^="https://www.youtube.com/live/"], [href^="https://www.youtube.com/playlist?"],
     [href="https://youtube.com/watch"], [href^="https://youtube.com/watch?"], [href^="https://youtube.com/live/"], [href^="https://youtube.com/playlist?"],
     [href^="//www.youtube.com/watch?"], [href^="//www.youtube.com/live/"], [href^="//www.youtube.com/playlist?"],
@@ -28,7 +28,7 @@
     '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ', '/channel/UC4R8DWoMoI7CAwX8_LjQHig',
   ]);
 
-  function guideFilterFor(href) {
+  function guideFilterFor(href, subscriptionGroup = false) {
     if (!href) return;
     let url;
     try {
@@ -41,6 +41,8 @@
     if (url.hostname !== 'www.youtube.com' && url.hostname !== 'youtube.com') return;
     const path = url.pathname.replace(/\/$/, '');
     if (explorePaths.has(path) || path.startsWith('/feed/explore/') || path.startsWith('/feed/trending/')) return 'hideExplore';
+    if (path === subscriptions || path === '/feed/channels') return 'hideSubscriptions';
+    if (subscriptionGroup && /^\/(?:@[^/]+|(?:channel|c|user)\/[^/]+)$/.test(path)) return 'hideSubscriptions';
     if (path === '/reporthistory') return 'hideReportHistory';
     if (path === '/labs' || path === '/premium' || path === '/paid_memberships'
       || path.startsWith('/premium/') || path.startsWith('/paid_memberships/')) return 'hideMore';
@@ -88,6 +90,7 @@
   }
 
   const suggestedSearchLabels = new Set([
+    'channels new to you', 'новые каналы для вас', 'нові канали для вас', 'de búsquedas relacionadas',
     'people also watched', 'people also search for',
     'другие зрители также смотрят', 'другие пользователи также смотрели', 'также смотрят', 'также ищут',
     'інші користувачі також дивилися', 'інші глядачі також дивляться', 'також дивляться', 'також шукають',

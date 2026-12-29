@@ -59,11 +59,12 @@ test('guide filters distinguish YouTube categories, products and report history'
       '/redirect?q=https%3A%2F%2Fyoutubekids.com%2F',
     ],
     hideReportHistory: ['/reporthistory', 'https://www.youtube.com/reporthistory/?hl=en'],
+    hideSubscriptions: ['/feed/subscriptions', '/feed/channels', '/feed/subscriptions/?hl=es'],
   };
   for (const [filter, links] of Object.entries(paths)) {
     for (const href of links) assert.equal(guideFilterFor(href), filter, href);
   }
-  for (const href of [null, '', '/feed/subscriptions', '/feed/channels', '/channel/example', '/new',
+  for (const href of [null, '', '/feed/subscriptions-other', '/feed/channels-other', '/channel/example', '/new',
     '/watch?v=example', '/reporthistory-other', 'https://example.org/labs', '/redirect?q=https://example.org/']) {
     assert.equal(guideFilterFor(href), undefined, href);
   }
@@ -247,7 +248,10 @@ test('the toolbar icon follows the saved switch on install, startup, and storage
     chrome: {
       action: { setIcon: async ({ path }) => { icons.push(Object.values(path)); } },
       alarms: { onAlarm: event('alarm'), clear: async () => {} },
-      runtime: { getManifest: () => manifest, onInstalled: event('install'), onStartup: event('startup') },
+      runtime: {
+        getManifest: () => manifest, onMessage: event('message'),
+        onInstalled: event('install'), onStartup: event('startup'),
+      },
       storage: {
         local: { get: async ({ enabled }) => ({ enabled: stored ?? enabled }) },
         onChanged: event('storage'),

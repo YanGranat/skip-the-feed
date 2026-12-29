@@ -78,6 +78,109 @@ test('a sleeping tab catches up at the next visibility change without storage wr
   assert.deepEqual(events, [true, false, true]);
 });
 
+test('a local time zone change refreshes the alarm and a timer with a fixed deadline', async () => {
+  let offset = 0;
+  let wake;
+  const messages = [];
+  const rendered = [];
+  const sandbox = {
+    Date: class extends Date {
+      static now() { return monday(11); }
+      getTimezoneOffset() { return offset; }
+    },
+    chrome: { runtime: { id: 'example', async sendMessage({ type }) { messages.push(type); } } },
+    setTimeout(callback) { wake = callback; },
+  };
+  runInNewContext(readFileSync(join(__dirname, '../settings.js'), 'utf8'), sandbox);
+  sandbox.stfSettings.observe({
+    local: { get: async () => ({ ...plan, pauseUntil: monday(14) }) },
+    onChanged: { addListener() {} },
+  }, state => rendered.push(state.pauseUntil));
+  await new Promise(setImmediate);
+  wake();
+  offset = 60;
+  wake();
+  wake();
+  assert.deepEqual(rendered, [monday(14), monday(14)]);
+  assert.deepEqual(messages, ['refreshClock', 'refreshClock']);
+});
+
+test('schedule edits from different windows keep both changes and recover after a failed write', async () => {
+  const stored = { ...plan, skipUntil: monday(13) };
+  let rejectNext = false;
+  let listener;
+  const unused = { addListener() {} };
+  const sender = { url: 'chrome-extension://example/popup/popup.html' };
+  const sandbox = {
+    stfSettings: {
+      ...globalThis.stfSettings,
+      patchTiming: (state, message) => globalThis.stfSettings.patchTiming(state, message, monday(12)),
+    },
+    importScripts() {},
+    chrome: {
+      runtime: {
+        getManifest: () => ({ action: {} }),
+        getURL: path => 'chrome-extension://example/' + path,
+        onMessage: { addListener(fn) { listener = fn; } },
+        onInstalled: unused, onStartup: unused,
+      },
+      alarms: { onAlarm: unused },
+      storage: {
+        onChanged: unused,
+        local: {
+          get: async () => structuredClone(stored),
+          async set(changes) {
+            await new Promise(setImmediate);
+            if (rejectNext) {
+              rejectNext = false;
+              throw new Error('Write failed');
+            }
+            Object.assign(stored, changes);
+          },
+        },
+      },
+    },
+  };
+  runInNewContext(readFileSync(join(__dirname, '../background.js'), 'utf8'), sandbox);
+  const request = message => new Promise(resolve => {
+    assert.equal(listener(message, sender, resolve), true);
+  });
+  const send = patch => request({ type: 'updateSchedule', patch });
+  const outside = { url: 'https://www.youtube.com/watch' };
+  assert.equal(listener({ type: 'updateSchedule', patch: { enabled: false } }, outside, assert.fail), undefined);
+  await send({ day: 0, selected: true });
+  assert.equal(stored.skipUntil, monday(13));
+  const edits = await Promise.all([
+    send({ start: '10:00' }), send({ day: 1, selected: false }),
+    send({ day: 2, selected: false }), send({ end: '14:00' }),
+  ]);
+  assert.ok(edits.every(result => result.ok));
+  assert.deepEqual({ ...stored.schedule }, { enabled: true, days: 25, start: '10:00', end: '14:00' });
+  assert.equal(stored.skipUntil, 0);
+  for (const patch of [{ start: '14:00' }, { day: 7, selected: true }, { day: 3, selected: 'false' }]) {
+    assert.equal((await send(patch)).ok, false);
+  }
+  rejectNext = true;
+  const [failed, retry] = await Promise.all([send({ start: '11:00' }), send({ end: '16:00' })]);
+  assert.equal(failed.ok, false);
+  assert.equal(retry.ok, true);
+  assert.deepEqual({ ...retry.schedule }, { enabled: true, days: 25, start: '10:00', end: '16:00' });
+
+  stored.schedule = { ...workdays, enabled: false };
+  const resume = () => request({ type: 'setPause', action: 'resume' });
+  const pause = minutes => request({ type: 'setPause', action: 'pause', minutes });
+  await Promise.all([send({ enabled: true }), resume()]);
+  assert.equal(stored.skipUntil, monday(13));
+  assert.equal(pauseState(stored, monday(12)).active, true);
+  await Promise.all([pause(15), request({ type: 'setPause', action: 'off' })]);
+  assert.equal(stored.enabled, false);
+  assert.equal(stored.pauseUntil, 0);
+  assert.equal((await pause(60)).ok, false);
+  await Promise.all([resume(), pause(60)]);
+  assert.equal(stored.pauseUntil, monday(13));
+  assert.equal((await pause(7)).ok, false);
+});
+
 test('the toolbar alarm is restored on startup, updated at boundaries and cancelled on manual off', async () => {
   let now = monday(11);
   const handlers = {};
@@ -91,9 +194,11 @@ test('the toolbar alarm is restored on startup, updated at boundaries and cancel
       alarms: {
         onAlarm: event('alarm'),
         create(name, { when }) { alarms.set(name, when); },
+        async get(name) { return { scheduledTime: alarms.get(name) }; },
         async clear(name) { alarms.delete(name); },
       },
       runtime: {
+        onMessage: event('message'),
         onInstalled: event('install'), onStartup: event('startup'),
         getManifest: () => ({ action: { default_icon: { 16: 'on' } } }),
       },
@@ -108,6 +213,10 @@ test('the toolbar alarm is restored on startup, updated at boundaries and cancel
   await new Promise(setImmediate);
   assert.equal(icons.at(-1), 'on');
   const [name] = alarms.keys();
+  assert.equal(alarms.get(name), monday(12));
+  alarms.set(name, monday(15));
+  handlers.message({ type: 'refreshClock' });
+  await new Promise(setImmediate);
   assert.equal(alarms.get(name), monday(12));
   now = monday(12, 2);
   handlers.alarm({ name });

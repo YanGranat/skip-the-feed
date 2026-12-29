@@ -2,18 +2,43 @@
 
 importScripts('settings.js');
 
-const { timingDefaults, normalize, pauseState } = globalThis.stfSettings;
+const { timingDefaults, normalize, pauseState, patchTiming } = globalThis.stfSettings;
 const pauseAlarm = 'pause-boundary';
 const enabledIcon = chrome.runtime.getManifest().action.default_icon;
 const disabledIcon = { 16: 'assets/icon-off-16.png', 32: 'assets/icon-off-32.png' };
 let update = Promise.resolve();
+let timingWrites = Promise.resolve();
 
-function refresh() {
+async function updateTiming(message) {
+  const stored = await chrome.storage.local.get(timingDefaults);
+  const state = normalize(stored, timingDefaults);
+  const next = patchTiming(state, message);
+  if (!next) return { ok: false };
+  const changes = Object.entries(next).filter(([key, value]) => state[key] !== value);
+  if (changes.length) await chrome.storage.local.set(Object.fromEntries(changes));
+  return { ok: true, schedule: next.schedule };
+}
+
+// A popup can close mid-write. Serialize edits across every open settings view.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'refreshClock') {
+    refresh(true);
+    return;
+  }
+  if (!['updateSchedule', 'setPause'].includes(message?.type)
+    || sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('popup/popup.html')) return;
+  timingWrites = timingWrites.then(() => updateTiming(message)).catch(() => ({ ok: false }));
+  timingWrites.then(respond);
+  return true;
+});
+
+function refresh(checkAlarm = false) {
   update = update.then(async () => {
     const stored = await chrome.storage.local.get(timingDefaults);
     const { active, nextChange } = pauseState(normalize(stored, timingDefaults));
     if (nextChange) {
-      await chrome.alarms.create(pauseAlarm, { when: nextChange });
+      const alarm = checkAlarm ? await chrome.alarms.get(pauseAlarm) : null;
+      if (alarm?.scheduledTime !== nextChange) await chrome.alarms.create(pauseAlarm, { when: nextChange });
     } else {
       await chrome.alarms.clear(pauseAlarm);
     }
@@ -47,7 +72,7 @@ chrome.runtime.onInstalled.addListener(details => {
   refresh();
   if (details?.reason === 'install' || details?.reason === 'update') activateOpenTabs().catch(console.error);
 });
-chrome.runtime.onStartup.addListener(refresh);
+chrome.runtime.onStartup.addListener(() => refresh());
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === pauseAlarm) refresh();
 });

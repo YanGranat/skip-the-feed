@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { defaults, groups, languageFor, observe, pauseState, validSchedule } = globalThis.stfSettings;
+  const { defaults, groups, languageFor, observe, patchTiming, pauseState, validSchedule } = globalThis.stfSettings;
   const popupDefaults = {
     ...defaults,
     'section:pauseSection': false,
@@ -18,6 +18,7 @@
   const brandMark = document.querySelector('.brand-mark');
   const rows = document.querySelector('#rows');
   const status = document.querySelector('#status');
+  const controls = [...document.querySelectorAll('.preferences, .master, #filters')];
   const chevron = document.querySelector('#chevron');
   const masterOptions = [...document.querySelectorAll('.master button')];
   const inputs = new Map();
@@ -31,6 +32,7 @@
   const scheduleError = document.getElementById('schedule-error');
   const weekdays = document.getElementById('weekdays');
   const times = [...scheduleOptions.querySelectorAll('input')];
+  const editedTimes = new Set();
   const durations = [...pauseSection.querySelectorAll('button[data-minutes]')];
   let invalidSchedule = '';
   const preferences = new Map(['language', 'theme'].map(key => [
@@ -38,6 +40,7 @@
   ]));
   const translations = new Map();
   const pending = new Map();
+  const pendingTiming = new Map();
   const systemTheme = matchMedia('(prefers-color-scheme: dark)');
   const browserLanguage = chrome.i18n.getUILanguage();
   const automaticLanguage = languageFor('auto', browserLanguage);
@@ -92,6 +95,7 @@
 
   function renderStatus() {
     const key = message || (localeFailed ? 'localeError' : '');
+    for (const control of controls) control.hidden = key === 'readError';
     const text = key ? t(key) : '';
     status.hidden = !text;
     if (status.textContent !== text) status.textContent = text;
@@ -105,6 +109,7 @@
     }
     if (!settings || !localeReady) return;
     const timing = currentTiming();
+    pauseSection.hidden = false;
     const { active, until } = pauseState(timing);
     renderPause(timing, until);
     brandMark.src = active ? '../assets/mark.svg' : '../assets/mark-off.svg';
@@ -123,10 +128,9 @@
   }
 
   function currentTiming() {
-    return {
-      enabled: valueFor('enabled'), schedule: valueFor('schedule'),
-      pauseUntil: valueFor('pauseUntil'), skipUntil: valueFor('skipUntil'),
-    };
+    let state = settings;
+    for (const [request, now] of pendingTiming) state = patchTiming(state, request, now) ?? state;
+    return state;
   }
 
   function renderPause({ enabled, schedule }, until) {
@@ -145,8 +149,10 @@
     for (const [index, button] of [...weekdays.children].entries()) {
       button.setAttribute('aria-pressed', String(Boolean(schedule.days & (1 << index))));
     }
+    if (!schedule.enabled) clearTimeEdits();
     for (const input of times) {
-      if (invalidSchedule !== 'invalidTimes' && document.activeElement !== input) input.value = schedule[input.id];
+      // A focused field may still receive a new value from another popup.
+      if (!editedTimes.has(input) && input.value !== schedule[input.id]) input.value = schedule[input.id];
     }
     scheduleError.hidden = !invalidSchedule;
     scheduleError.textContent = invalidSchedule ? t(invalidSchedule) : '';
@@ -155,7 +161,8 @@
   function coveredByParent(key) {
     if (key === 'hideAvatars') return valueFor('hideComments');
     if (key === 'hideNotifications') return valueFor('hideHeader');
-    return ['hideChannelInfo', 'hideActionBar', 'hideDescription'].includes(key) && valueFor('hideVideoInfo');
+    // Action buttons also appear in fullscreen outside the video details.
+    return ['hideChannelInfo', 'hideDescription'].includes(key) && valueFor('hideVideoInfo');
   }
 
   function settingRow(key) {
@@ -211,44 +218,48 @@
     bindSection(pauseSection, pauseSection.querySelector('summary'), 'pauseSection');
   }
 
-  function save(key, value) {
-    saveChanges({ [key]: value });
+  async function save(key, value) {
+    if (!settings) return;
+    message = '';
+    const write = { value };
+    pending.set(key, write);
+    renderValues();
+    try {
+      await chrome.storage.local.set({ [key]: value });
+    } catch {
+      if (pending.get(key) === write) message = 'saveError';
+    } finally {
+      if (pending.get(key) === write) {
+        pending.delete(key);
+        renderValues();
+      }
+    }
   }
 
-  function saveChanges(changes) {
+  async function saveTiming(request) {
+    if (!settings) return;
     message = '';
-    const writes = Object.entries(changes).map(([key, value]) => {
-      const write = { key, value, observed: false };
-      pending.set(key, write);
-      return write;
-    });
+    // Apply pending intents over the last storage event. Only the worker commits them.
+    pendingTiming.set(request, Date.now());
     renderValues();
-    chrome.storage.local.set(changes).then(() => finish(true), () => finish(false));
-
-    function finish(success) {
-      for (const write of writes) {
-        if (pending.get(write.key) !== write) continue;
-        pending.delete(write.key);
-        if (!success) message = 'saveError';
-        else if (!write.observed) settings[write.key] = write.value;
-      }
-      updateLocale();
+    try {
+      const result = await chrome.runtime.sendMessage(request);
+      if (!result?.ok) message = 'saveError';
+    } catch {
+      message = 'saveError';
+    } finally {
+      pendingTiming.delete(request);
       renderValues();
     }
   }
 
-  function resume() {
-    const { scheduledUntil } = pauseState({ ...currentTiming(), enabled: true, skipUntil: 0 });
-    saveChanges({ enabled: true, pauseUntil: 0, skipUntil: scheduledUntil });
-  }
-
   document.getElementById('resume').addEventListener('click', () => {
-    resume();
+    saveTiming({ type: 'setPause', action: 'resume' });
     masterOptions.find(option => option.dataset.enabled === 'true').focus({ preventScroll: true });
   });
   for (const button of durations) {
     button.addEventListener('click', () => {
-      save('pauseUntil', Date.now() + Number(button.dataset.minutes) * 60000);
+      saveTiming({ type: 'setPause', action: 'pause', minutes: Number(button.dataset.minutes) });
       revealPause();
     });
   }
@@ -256,19 +267,23 @@
     const enabled = option.dataset.enabled === 'true';
     option.addEventListener('click', () => {
       if (option.getAttribute('aria-pressed') === 'true') return;
-      if (enabled) resume();
-      else saveChanges({ enabled: false, pauseUntil: 0, skipUntil: 0 });
+      saveTiming({ type: 'setPause', action: enabled ? 'resume' : 'off' });
     });
   }
 
-  function saveSchedule(schedule) {
+  function clearTimeEdits() {
+    editedTimes.clear();
     invalidSchedule = '';
     for (const input of times) input.removeAttribute('aria-invalid');
-    saveChanges({ schedule, skipUntil: 0 });
+  }
+
+  function saveSchedule(patch) {
+    clearTimeEdits();
+    saveTiming({ type: 'updateSchedule', patch });
   }
 
   scheduleToggle.addEventListener('change', () => {
-    saveSchedule({ ...valueFor('schedule'), enabled: scheduleToggle.checked });
+    saveSchedule({ enabled: scheduleToggle.checked });
     if (scheduleToggle.checked) revealPause();
   });
 
@@ -280,9 +295,9 @@
         times.find(input => input.getAttribute('aria-invalid') === 'true')?.focus();
         return;
       }
-      const schedule = valueFor('schedule');
-      const days = schedule.days ^ (1 << index);
-      if (days) saveSchedule({ ...schedule, days });
+      const { days } = currentTiming().schedule;
+      const mask = 1 << index;
+      if (days !== mask) saveSchedule({ day: index, selected: !(days & mask) });
       else {
         invalidSchedule = 'selectDay';
         renderValues();
@@ -295,28 +310,33 @@
   for (const input of times) {
     input.addEventListener('focus', () => input.select());
     input.addEventListener('input', () => {
+      editedTimes.add(input);
       if (/^\d{4}$/.test(input.value)) input.value = input.value.slice(0, 2) + ':' + input.value.slice(2);
       if (input.value.length === 5 || /^\d:\d\d$/.test(input.value)) commitTimes();
     });
-    input.addEventListener('change', commitTimes);
+    input.addEventListener('change', () => {
+      if (editedTimes.has(input)) commitTimes();
+    });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter') input.blur();
       if (event.key === 'Escape') {
         event.preventDefault();
+        clearTimeEdits();
         input.blur();
-        invalidSchedule = '';
-        for (const field of times) field.removeAttribute('aria-invalid');
         renderValues();
       }
     });
   }
 
   function commitTimes() {
-    const schedule = { ...valueFor('schedule') };
-    for (const input of times) {
+    const previous = currentTiming().schedule;
+    const schedule = { ...previous };
+    const patch = {};
+    for (const input of editedTimes) {
       if (/^\d{3}$/.test(input.value)) input.value = input.value[0] + ':' + input.value.slice(1);
       input.value = input.value.replace(/^(\d):/, '0$1:');
       schedule[input.id] = input.value;
+      if (input.value !== previous[input.id]) patch[input.id] = input.value;
     }
     if (!validSchedule(schedule)) {
       invalidSchedule = 'invalidTimes';
@@ -328,8 +348,11 @@
       revealPause();
       return;
     }
-    const previous = valueFor('schedule');
-    if (invalidSchedule || schedule.start !== previous.start || schedule.end !== previous.end) saveSchedule(schedule);
+    if (Object.keys(patch).length) saveSchedule(patch);
+    else {
+      clearTimeEdits();
+      renderValues();
+    }
   }
   systemTheme.addEventListener('change', renderTheme);
   renderTheme();
@@ -364,18 +387,15 @@
     renderValues();
   }
 
-  observe(chrome.storage, (next, changedKeys) => {
+  observe(chrome.storage, next => {
     if (!settings) renderSections();
+    if (message === 'readError') message = '';
     settings = next;
-    for (const key of changedKeys) {
-      const write = pending.get(key);
-      if (write && (write.value === next[key] || (key === 'schedule'
-        && JSON.stringify(write.value) === JSON.stringify(next[key])))) write.observed = true;
-    }
     updateLocale();
     renderValues();
   }, () => {
     message = 'readError';
+    renderTheme();
     renderCopy();
     renderStatus();
     app.setAttribute('aria-busy', 'false');

@@ -1,14 +1,10 @@
 // Run with playwright-core and its Chromium build: node scripts/check-youtube.cjs VIDEO_ID @CHANNEL [EXTENSION_DIR]
 const assert = require('node:assert/strict');
-const { mkdirSync, mkdtempSync, rmSync } = require('node:fs');
-const { join, resolve } = require('node:path');
-const { chromium } = require('playwright-core');
+const { withExtension } = require('./browser.cjs');
 
-const [videoId, channel, extension = join(__dirname, '..')] = process.argv.slice(2);
+const [videoId, channel, extension] = process.argv.slice(2);
 assert(/^[\w-]{11}$/.test(videoId ?? ''), 'Provide a playable, non-live video ID with comments enabled');
 assert(/^@[\p{L}\p{N}._-]+$/u.test(channel ?? ''), 'Provide the handle of a channel with Shorts');
-const root = resolve(extension);
-const scratch = join(__dirname, '../temporary_files');
 const origin = 'https://www.youtube.com';
 
 async function enterFullscreen(page) {
@@ -26,12 +22,44 @@ async function enterFullscreen(page) {
   throw new Error('YouTube did not enter fullscreen');
 }
 
-async function check(context) {
-  const isExtension = worker => /^chrome-extension:\/\/[a-p]{32}\/background\.js$/.test(worker.url());
-  const worker = context.serviceWorkers().find(isExtension) ?? await context.waitForEvent('serviceworker', isExtension);
-  const popup = await context.newPage();
-  await popup.goto(new URL('popup/popup.html', worker.url()).href);
-  assert.equal(await popup.evaluate(() => chrome.runtime.getManifest().version), require(join(root, 'manifest.json')).version);
+async function checkMixedContent(page, set) {
+  const url = origin + '/results?search_query=fixture';
+  await page.route(url, route => route.fulfill({
+    contentType: 'text/html',
+    body: `<!doctype html>
+      <ytd-guide-section-renderer>
+        <ytd-guide-entry-renderer><a href="/feed/history">History</a></ytd-guide-entry-renderer>
+        <ytd-guide-collapsible-section-entry-renderer>
+          <ytd-guide-entry-renderer><a href="/feed/channels">Channels</a></ytd-guide-entry-renderer>
+          <ytd-guide-entry-renderer><a href="/@Example">Example</a></ytd-guide-entry-renderer>
+        </ytd-guide-collapsible-section-entry-renderer>
+      </ytd-guide-section-renderer>
+      <ytd-rich-section-renderer>
+        <ytd-rich-shelf-renderer is-shorts><yt-shorts-lockup-view-model>Short</yt-shorts-lockup-view-model></ytd-rich-shelf-renderer>
+        <a href="/live/example">Live</a>
+      </ytd-rich-section-renderer>
+      <ytd-engagement-panel-section-list-renderer>
+        <transcript-segment-view-model>Transcript</transcript-segment-view-model>
+      </ytd-engagement-panel-section-list-renderer>`,
+  }), { times: 1 });
+  await set({ hideSubscriptions: true, hideShorts: true, hideTranscriptChapters: true });
+  await page.goto(url);
+  const check = async hidden => {
+    for (const label of ['Channels', 'Example', 'Short', 'Transcript', 'History', 'Live']) {
+      const item = page.getByText(label, { exact: true });
+      await item.waitFor({ state: 'attached' });
+      await item.waitFor({ state: hidden.includes(label) ? 'hidden' : 'visible' });
+    }
+  };
+  await check(['Channels', 'Example', 'Short', 'Transcript']);
+  await page.locator('a[href="/feed/channels"]').evaluate(link => { link.href = '/feed/history'; });
+  await check(['Short', 'Transcript']);
+  await set({ hideSubscriptions: false, hideShorts: false, hideTranscriptChapters: false });
+  await check([]);
+  console.log('Mixed content and filter recovery passed');
+}
+
+async function check(context, popup) {
   const set = values => popup.evaluate(values => chrome.storage.local.set(values), values);
   const page = context.pages()[0];
   await page.bringToFront();
@@ -43,6 +71,7 @@ async function check(context) {
     return nodes.length > 0 && [...nodes].every(node => !node.getClientRects().length);
   }, selector);
 
+  await checkMixedContent(page, set);
   await set({ hideShorts: false, hideExplore: false });
   await go('/results?search_query=space&hl=en&gl=US');
   await visible('ytd-search ytd-video-renderer');
@@ -113,26 +142,7 @@ async function check(context) {
   console.log('End screen passed');
 }
 
-async function main() {
-  mkdirSync(scratch, { recursive: true });
-  const profile = mkdtempSync(join(scratch, 'youtube-'));
-  let context;
-  try {
-    context = await chromium.launchPersistentContext(profile, {
-      channel: 'chromium',
-      headless: true,
-      viewport: { width: 1280, height: 740 },
-      ignoreDefaultArgs: ['--disable-extensions'],
-      args: ['--disable-sync', '--mute-audio', '--disable-extensions-except=' + root, '--load-extension=' + root],
-    });
-    await check(context);
-  } finally {
-    await context?.close();
-    rmSync(profile, { recursive: true, maxRetries: 3 });
-  }
-}
-
-main().catch(error => {
+withExtension(extension, { width: 1280, height: 740 }, check).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

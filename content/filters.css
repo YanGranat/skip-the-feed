@@ -102,7 +102,8 @@
 }
 
 :root[data-stf-filters~="hideTranscriptChapters"] :is(ytd-transcript-section-renderer, ytd-video-description-transcript-section-renderer, ytd-video-description-chapters-section-renderer, ytd-macro-markers-list-renderer),
-:root[data-stf-filters~="hideTranscriptChapters"] ytd-engagement-panel-section-list-renderer:is([target-id*="transcript"], [target-id*="chapters"]) {
+:root[data-stf-filters~="hideTranscriptChapters"] ytd-engagement-panel-section-list-renderer:is([target-id*="transcript"], [target-id*="chapters"]),
+:root[data-stf-filters~="hideTranscriptChapters"] ytd-engagement-panel-section-list-renderer:not([target-id]):has(transcript-segment-view-model, timeline-chapter-view-model) {
   display: none !important;
 }
 
@@ -119,7 +120,6 @@
 :root[data-stf-filters~="hideMore"] [data-stf-hidden-block~="hideMore"],
 :root[data-stf-filters~="hideReportHistory"] [data-stf-hidden-block~="hideReportHistory"],
 :root[data-stf-filters~="hideGuideFooter"] ytd-guide-renderer #footer,
-:root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):is([href="/feed/subscriptions"], :has(a[href="/feed/subscriptions"])),
-:root[data-stf-filters~="hideSubscriptions"] :is(ytd-guide-section-renderer, ytd-guide-collapsible-section-entry-renderer):has(a[href^="/feed/channels"]) {
+:root[data-stf-filters~="hideSubscriptionLinks"] [data-stf-hidden-block~="hideSubscriptions"] {
   display: none !important;
 }
